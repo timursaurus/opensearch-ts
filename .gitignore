@@ -49,12 +49,15 @@ jspm_packages
 .idea
 
 # opensearch repo or binary files
-opensearch*
+/opensearch*
 !opensearch_dashboards*
 !opensearchDashboards*
 
 # documentation
-docs/
+# The 3.10.0 source worktree lives at /tmp/opensearch-js-3.10.0 and is not part of this repo.
+docs/*
+!docs/plan/
+!docs/plan/**
 
 # temporary
 tmp/

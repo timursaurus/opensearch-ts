@@ -1,0 +1,9 @@
+{{#params_required}}
+{{{function}}} (params: {{{request}}}, options?: Transport.TransportRequestOptions): Transport.TransportRequestPromise<{{{response}}}>;
+{{/params_required}}
+{{^params_required}}
+{{{function}}} (params?: {{{request}}}, options?: Transport.TransportRequestOptions): Transport.TransportRequestPromise<{{{response}}}>;
+{{{function}}} (callback: OpenSearchAPI.callbackFn<{{{response}}}>): Transport.TransportRequestCallback;
+{{/params_required}}
+{{{function}}} (params: {{{request}}}, callback: OpenSearchAPI.callbackFn<{{{response}}}>): Transport.TransportRequestCallback;
+{{{function}}} (params: {{{request}}}, options: Transport.TransportRequestOptions, callback: OpenSearchAPI.callbackFn<{{{response}}}>): Transport.TransportRequestCallback;
