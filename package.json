@@ -19,11 +19,11 @@
     "format:fix": "oxfmt ."
   },
   "devDependencies": {
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0"
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0"
   },
   "engines": {
     "node": ">=18"
   },
-  "packageManager": "pnpm@10.34.9"
+  "packageManager": "pnpm@12.28.0"
 }

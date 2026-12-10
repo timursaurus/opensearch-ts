@@ -7,6 +7,7 @@
     "docs/plan/seeds",
     "fixtures",
     "packages/v3/index.mjs",
-    "packages/v3/test/package/samples"
+    "packages/v3/test/package/samples",
+    "packages/generator/spec"
   ]
 }
