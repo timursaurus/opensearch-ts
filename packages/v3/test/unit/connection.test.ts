@@ -1067,9 +1067,11 @@ test("Should correctly resolve request pathname", () => {
   });
 
   expect(
-    connection.buildRequestObject({
-      path: "hello",
-    }).pathname,
+    (
+      connection.buildRequestObject({
+        path: "hello",
+      }) as { pathname?: string }
+    ).pathname,
   ).toBe("/test/hello");
   connection.close();
 });

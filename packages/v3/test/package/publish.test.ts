@@ -154,10 +154,14 @@ export const client: Client = new Client({ node: "http://localhost:9200" });
 export type Response = ApiResponse;
 `;
   writeFileSync(path.join(temp, "consume.ts"), source);
-  const tsc = path.join(path.dirname(requireHere.resolve("typescript/package.json")), "bin", "tsc");
+  const tscBin = (pkg: string) =>
+    path.join(path.dirname(requireHere.resolve(`${pkg}/package.json`)), "bin", "tsc");
+  const tsc = tscBin("typescript");
   const configs = [
     {
       name: "node10",
+      // TypeScript 7 removed node10 resolution; consumers on TS <=6 still use it.
+      tsc: tscBin("typescript-5"),
       options: {
         module: "commonjs",
         moduleResolution: "node10",
@@ -193,7 +197,11 @@ export type Response = ApiResponse;
     };
     const configPath = path.join(temp, `tsconfig.${config.name}.json`);
     writeFileSync(configPath, JSON.stringify(tsconfig));
-    const output = run(process.execPath, [tsc, "-p", configPath, "--pretty", "false"], temp);
+    const output = run(
+      process.execPath,
+      ["tsc" in config ? config.tsc! : tsc, "-p", configPath, "--pretty", "false"],
+      temp,
+    );
     expect(output).not.toMatch(/error TS/);
   }
 });

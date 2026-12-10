@@ -59,6 +59,7 @@ test("Search should have an additional documents property", async () => {
 
   const result = await client.helpers.search({
     index: "test",
+    // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
     body: { foo: "bar" },
   });
   expect(result).toEqual([{ one: "one" }, { two: "two" }, { three: "three" }]);
@@ -79,6 +80,7 @@ test("kGetHits fallback", async () => {
 
   const result = await client.helpers.search({
     index: "test",
+    // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
     body: { foo: "bar" },
   });
   expect(result).toEqual([]);
@@ -110,6 +112,7 @@ test("Merge filter paths", async () => {
   const result = await client.helpers.search({
     index: "test",
     filter_path: "foo",
+    // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
     body: { foo: "bar" },
   });
   expect(result).toEqual([{ one: "one" }, { two: "two" }, { three: "three" }]);

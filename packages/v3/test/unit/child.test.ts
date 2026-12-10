@@ -154,7 +154,7 @@ describe("Client extensions", () => {
   test("One level", async () => {
     const t = tap(1);
 
-    const client = new Client({ node: "http://localhost:9200" }) as Client & {
+    const client = new Client({ node: "http://localhost:9200" }) as opensearch.Client & {
       utility: { index: () => void };
     };
     client.extend("utility.index", () => {
@@ -169,7 +169,7 @@ describe("Client extensions", () => {
   test("Two levels", async () => {
     const t = tap(2);
 
-    const client = new Client({ node: "http://localhost:9200" }) as Client & {
+    const client = new Client({ node: "http://localhost:9200" }) as opensearch.Client & {
       utility: { index: () => void; search: () => void };
     };
     client.extend("utility.index", () => {
@@ -190,7 +190,7 @@ describe("Client extensions", () => {
   test("The child should not extend the parent", async () => {
     const t = tap(1);
 
-    const client = new Client({ node: "http://localhost:9200" }) as Client & {
+    const client = new Client({ node: "http://localhost:9200" }) as opensearch.Client & {
       utility: { index: () => void };
     };
     const child = client.child() as typeof client;
@@ -371,6 +371,7 @@ test("Should create a child client (auth check)", async () => {
       },
     });
     const child = client.child({
+      // @ts-expect-error deliberately omits password to test auth merging
       auth: {
         username: "foobar",
       },

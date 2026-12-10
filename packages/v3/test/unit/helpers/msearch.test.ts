@@ -40,6 +40,8 @@ import utils from "../../utils/index.js";
 const { errors } = opensearch;
 const { Client, connection } = utils;
 
+type WithDocuments = { documents: unknown[] };
+
 function tap(planned: number) {
   expect.assertions(planned);
   let remaining = planned;
@@ -85,7 +87,7 @@ function tap(planned: number) {
     not(actual: unknown, expected: unknown) {
       check(() => expect(actual).not.toBe(expected));
     },
-    pass() {
+    pass(_message?: string) {
       check(() => expect(true).toBe(true));
     },
     fail(message?: unknown) {
@@ -139,7 +141,11 @@ test("Basic", async () => {
     },
   });
 
-  expect(result.documents).toEqual([{ one: "one" }, { two: "two" }, { three: "three" }]);
+  expect((result as typeof result & WithDocuments).documents).toEqual([
+    { one: "one" },
+    { two: "two" },
+    { three: "three" },
+  ]);
 
   onTestFinished(() => m.stop());
 });
@@ -197,7 +203,11 @@ test("Multiple searches (inside async iterator)", async () => {
       },
     });
 
-    t.same(result.documents, [{ one: "one" }, { two: "two" }, { three: "three" }]);
+    t.same((result as typeof result & WithDocuments).documents, [
+      { one: "one" },
+      { two: "two" },
+      { three: "three" },
+    ]);
   });
 
   m.search({ index: "test" }, { query: { match: { foo: "bar" } } }, (err, result) => {
@@ -213,7 +223,11 @@ test("Multiple searches (inside async iterator)", async () => {
       },
     });
 
-    t.same(result.documents, [{ four: "four" }, { five: "five" }, { six: "six" }]);
+    t.same((result as typeof result & WithDocuments).documents, [
+      { four: "four" },
+      { five: "five" },
+      { six: "six" },
+    ]);
   });
 
   onTestFinished(() => m.stop());
@@ -274,7 +288,11 @@ test("Multiple searches (async iterator exits)", async () => {
       },
     });
 
-    t.same(result.documents, [{ one: "one" }, { two: "two" }, { three: "three" }]);
+    t.same((result as typeof result & WithDocuments).documents, [
+      { one: "one" },
+      { two: "two" },
+      { three: "three" },
+    ]);
   });
 
   m.search({ index: "test" }, { query: { match: { foo: "bar" } } }, (err, result) => {
@@ -290,7 +308,11 @@ test("Multiple searches (async iterator exits)", async () => {
       },
     });
 
-    t.same(result.documents, [{ four: "four" }, { five: "five" }, { six: "six" }]);
+    t.same((result as typeof result & WithDocuments).documents, [
+      { four: "four" },
+      { five: "five" },
+      { six: "six" },
+    ]);
   });
 
   setImmediate(() => m.stop());
@@ -301,7 +323,7 @@ test("Multiple searches (async iterator exits)", async () => {
 test("Stop a msearch processor (promises)", async () => {
   const MockConnection = connection.buildMockConnection({
     onRequest() {
-      return {};
+      return {} as { body: unknown };
     },
   });
 
@@ -317,7 +339,7 @@ test("Stop a msearch processor (promises)", async () => {
   try {
     await m.search({ index: "test" }, { query: { match: { foo: "bar" } } });
   } catch (err) {
-    expect(err.message).toBe("The msearch processor has been stopped");
+    expect((err as Error).message).toBe("The msearch processor has been stopped");
   }
 
   onTestFinished(() => m.stop());
@@ -327,7 +349,7 @@ test("Stop a msearch processor (callbacks)", async () => {
   const t = tap(1);
   const MockConnection = connection.buildMockConnection({
     onRequest() {
-      return {};
+      return {} as { body: unknown };
     },
   });
 
@@ -351,7 +373,7 @@ test("Bad header", async () => {
   const t = tap(2);
   const MockConnection = connection.buildMockConnection({
     onRequest() {
-      return {};
+      return {} as { body: unknown };
     },
   });
 
@@ -362,10 +384,12 @@ test("Bad header", async () => {
 
   const m = client.helpers.msearch();
 
+  // @ts-expect-error -- deliberately passes null to test the invalid header check
   m.search(null, { query: { match: { foo: "bar" } } }, (err) => {
     t.equal(err.message, "The header should be an object");
   });
 
+  // @ts-expect-error -- deliberately passes null to test the invalid header check
   m.search(null, { query: { match: { foo: "bar" } } }).catch((err) => {
     t.equal(err.message, "The header should be an object");
   });
@@ -379,7 +403,7 @@ test("Bad body", async () => {
   const t = tap(2);
   const MockConnection = connection.buildMockConnection({
     onRequest() {
-      return {};
+      return {} as { body: unknown };
     },
   });
 
@@ -390,10 +414,12 @@ test("Bad body", async () => {
 
   const m = client.helpers.msearch();
 
+  // @ts-expect-error -- deliberately passes null to test the invalid body check
   m.search({ index: "test" }, null, (err) => {
     t.equal(err.message, "The body should be an object");
   });
 
+  // @ts-expect-error -- deliberately passes null to test the invalid body check
   m.search({ index: "test" }, null).catch((err) => {
     t.equal(err.message, "The body should be an object");
   });
@@ -459,7 +485,11 @@ test("Retry on 429", async () => {
     },
   });
 
-  expect(result.documents).toEqual([{ one: "one" }, { two: "two" }, { three: "three" }]);
+  expect((result as typeof result & WithDocuments).documents).toEqual([
+    { one: "one" },
+    { two: "two" },
+    { three: "three" },
+  ]);
 
   onTestFinished(() => m.stop());
 });
@@ -519,12 +549,12 @@ test("Entire msearch fails", async () => {
 
   m.search({ index: "test" }, { query: {} }, (err, result) => {
     t.ok(err instanceof errors.ResponseError);
-    t.same(result.documents, []);
+    t.same((result as typeof result & WithDocuments).documents, []);
   });
 
   m.search({ index: "test" }, { query: {} }, (err, result) => {
     t.ok(err instanceof errors.ResponseError);
-    t.same(result.documents, []);
+    t.same((result as typeof result & WithDocuments).documents, []);
   });
 
   onTestFinished(() => m.stop());
@@ -536,7 +566,7 @@ test("Resolves the msearch helper", async () => {
   const t = tap(1);
   const MockConnection = connection.buildMockConnection({
     onRequest() {
-      return {};
+      return {} as { body: unknown };
     },
   });
 
@@ -563,7 +593,7 @@ test("Stop the msearch helper with an error", async () => {
   const t = tap(3);
   const MockConnection = connection.buildMockConnection({
     onRequest() {
-      return {};
+      return {} as { body: unknown };
     },
   });
 
@@ -633,7 +663,11 @@ test("Multiple searches (concurrency = 1)", async () => {
       },
     });
 
-    t.same(result.documents, [{ one: "one" }, { two: "two" }, { three: "three" }]);
+    t.same((result as typeof result & WithDocuments).documents, [
+      { one: "one" },
+      { two: "two" },
+      { three: "three" },
+    ]);
   });
 
   m.search({ index: "test" }, { query: {} }, (err, result) => {
@@ -649,7 +683,11 @@ test("Multiple searches (concurrency = 1)", async () => {
       },
     });
 
-    t.same(result.documents, [{ one: "one" }, { two: "two" }, { three: "three" }]);
+    t.same((result as typeof result & WithDocuments).documents, [
+      { one: "one" },
+      { two: "two" },
+      { three: "three" },
+    ]);
   });
 
   onTestFinished(() => m.stop());
@@ -702,12 +740,12 @@ test("Flush interval", async () => {
 
   m.search({ index: "test" }, { query: { match: { foo: "bar" } } }, (err, result) => {
     t.error(err);
-    t.equal(result.documents.length, 3);
+    t.equal((result as typeof result & WithDocuments).documents.length, 3);
   });
 
   m.search({ index: "test" }, { query: { match: { foo: "bar" } } }, (err, result) => {
     t.error(err);
-    t.equal(result.documents.length, 3);
+    t.equal((result as typeof result & WithDocuments).documents.length, 3);
   });
 
   setImmediate(clock.next);
@@ -749,7 +787,7 @@ test("Flush interval - early stop", async () => {
 
   m.search({ index: "test" }, { query: { match: { foo: "bar" } } }, (err, result) => {
     t.error(err);
-    t.equal(result.documents.length, 3);
+    t.equal((result as typeof result & WithDocuments).documents.length, 3);
   });
 
   setImmediate(() => {

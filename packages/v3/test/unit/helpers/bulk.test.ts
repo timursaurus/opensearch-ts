@@ -32,7 +32,9 @@
 import { expect, test, describe, onTestFinished } from "vitest";
 import { createReadStream } from "node:fs";
 import { join } from "node:path";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import FakeTimers from "@sinonjs/fake-timers";
+// @ts-expect-error -- split2 ships no type declarations and @types/split2 is not installed
 import split from "split2";
 
 // oxlint-disable-next-line import/default -- export = compiles to module.exports
@@ -42,6 +44,8 @@ import utils from "../../utils/index.js";
 
 const { errors } = opensearch;
 const { Client, buildServer, connection } = utils;
+
+type StartedServer = Exclude<Awaited<ReturnType<typeof buildServer>>, void>;
 
 const dataset = [
   { user: "jon", age: 23 },
@@ -116,7 +120,7 @@ describe("bulk index", () => {
           expect(params.headers).toMatchObject({
             "content-type": "application/x-ndjson",
           });
-          const [action, payload] = params.body.split("\n");
+          const [action, payload] = (params.body as string).split("\n");
           expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
           expect(JSON.parse(payload)).toEqual(dataset[count++]);
           return { body: { errors: false, items: [{}] } };
@@ -158,7 +162,7 @@ describe("bulk index", () => {
         onRequest(params) {
           expect(params.path).toBe("/_bulk");
           expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-          const [action, payload] = params.body.split("\n");
+          const [action, payload] = (params.body as string).split("\n");
           expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
           expect(JSON.parse(payload)).toEqual(dataset[count++]);
           return { body: { errors: false, items: [{}] } };
@@ -200,7 +204,7 @@ describe("bulk index", () => {
         onRequest(params) {
           expect(params.path).toBe("/_bulk");
           expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-          expect(params.body.split("\n").filter(Boolean).length).toBe(6);
+          expect((params.body as string).split("\n").filter(Boolean).length).toBe(6);
           return { body: { errors: false, items: new Array(3).fill({}) } };
         },
       });
@@ -244,7 +248,7 @@ describe("bulk index", () => {
           } else {
             expect(params.path).toBe("/_bulk");
             expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-            const [action, payload] = params.body.split("\n");
+            const [action, payload] = (params.body as string).split("\n");
             expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
             expect(JSON.parse(payload)).toEqual(dataset[count++]);
             return { body: { errors: false, items: [{}] } };
@@ -289,7 +293,7 @@ describe("bulk index", () => {
           } else {
             expect(params.path).toBe("/_bulk");
             expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-            const [action, payload] = params.body.split("\n");
+            const [action, payload] = (params.body as string).split("\n");
             expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
             expect(JSON.parse(payload)).toEqual(dataset[count++]);
             return { body: { errors: false, items: [{}] } };
@@ -330,7 +334,7 @@ describe("bulk index", () => {
         onRequest(params) {
           expect(params.path).toBe("/_bulk");
           expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-          const [action, payload] = params.body.split("\n");
+          const [action, payload] = (params.body as string).split("\n");
           expect(JSON.parse(action)).toEqual({ index: { _index: "test", _id: count } });
           expect(JSON.parse(payload)).toEqual(dataset[count++]);
           return { body: { errors: false, items: [{}] } };
@@ -371,7 +375,7 @@ describe("bulk index", () => {
     });
 
     test("Should perform a bulk request (retry)", async () => {
-      async function handler(req, res) {
+      async function handler(req: IncomingMessage, res: ServerResponse) {
         expect(req.url).toBe("/_bulk");
         expect(req.headers).toMatchObject({ "content-type": "application/x-ndjson" });
 
@@ -409,7 +413,7 @@ describe("bulk index", () => {
         }
       }
 
-      const [{ port }, server] = await buildServer(handler);
+      const [{ port }, server] = (await buildServer(handler)) as StartedServer;
       const client = new Client({ node: `http://localhost:${port}` });
       const result = await client.helpers.bulk({
         datasource: dataset.slice(),
@@ -446,7 +450,7 @@ describe("bulk index", () => {
     });
 
     test("Should perform a bulk request (retry a single document from batch)", async () => {
-      function handler(req, res) {
+      function handler(req: IncomingMessage, res: ServerResponse) {
         res.setHeader("content-type", "application/json");
         res.end(
           JSON.stringify({
@@ -461,7 +465,7 @@ describe("bulk index", () => {
         );
       }
 
-      const [{ port }, server] = await buildServer(handler);
+      const [{ port }, server] = (await buildServer(handler)) as StartedServer;
       const client = new Client({ node: `http://localhost:${port}` });
       const result = await client.helpers.bulk({
         datasource: dataset.slice(),
@@ -497,7 +501,7 @@ describe("bulk index", () => {
     });
 
     test("Should perform a bulk request (failure)", async () => {
-      async function handler(req, res) {
+      async function handler(req: IncomingMessage, res: ServerResponse) {
         expect(req.url).toBe("/_bulk");
         expect(req.headers).toMatchObject({ "content-type": "application/x-ndjson" });
 
@@ -536,7 +540,7 @@ describe("bulk index", () => {
         }
       }
 
-      const [{ port }, server] = await buildServer(handler);
+      const [{ port }, server] = (await buildServer(handler)) as StartedServer;
       const client = new Client({ node: `http://localhost:${port}` });
       const result = await client.helpers.bulk({
         datasource: dataset.slice(),
@@ -644,7 +648,7 @@ describe("bulk index", () => {
     });
 
     test("Should abort a bulk request", async () => {
-      async function handler(req, res) {
+      async function handler(req: IncomingMessage, res: ServerResponse) {
         expect(req.url).toBe("/_bulk");
         expect(req.headers).toMatchObject({ "content-type": "application/x-ndjson" });
 
@@ -683,7 +687,7 @@ describe("bulk index", () => {
         }
       }
 
-      const [{ port }, server] = await buildServer(handler);
+      const [{ port }, server] = (await buildServer(handler)) as StartedServer;
       const client = new Client({ node: `http://localhost:${port}` });
       const b = client.helpers.bulk({
         datasource: dataset.slice(),
@@ -730,6 +734,7 @@ describe("bulk index", () => {
           datasource: dataset.slice(),
           flushBytes: 1,
           concurrency: 1,
+          // @ts-expect-error -- deliberately returns an invalid action to trigger ConfigurationError
           onDocument() {
             return {
               foo: { _index: "test" },
@@ -753,7 +758,7 @@ describe("bulk index", () => {
           expect(params.headers).toMatchObject({
             "content-type": "application/x-ndjson",
           });
-          const [action, payload] = params.body.split("\n");
+          const [action, payload] = (params.body as string).split("\n");
           expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
           expect(JSON.parse(payload)).toEqual({ ...dataset[count++], updatedAt });
           return { body: { errors: false, items: [{}] } };
@@ -802,7 +807,7 @@ describe("bulk index", () => {
         onRequest(params) {
           expect(params.path).toBe("/_bulk");
           expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-          const [action, payload] = params.body.split("\n");
+          const [action, payload] = (params.body as string).split("\n");
           expect(JSON.parse(action)).toEqual({ index: { _index: "test", _id: count } });
           expect(JSON.parse(payload)).toEqual(dataset[count++]);
           return { body: { errors: false, items: [{}] } };
@@ -855,7 +860,7 @@ describe("bulk index", () => {
         onRequest(params) {
           expect(params.path).toBe("/_bulk");
           expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-          const [action, payload] = params.body.split("\n");
+          const [action, payload] = (params.body as string).split("\n");
           expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
           expect(JSON.parse(payload)).toEqual(dataset[count++]);
           return { body: { errors: false, items: [{}] } };
@@ -908,7 +913,7 @@ describe("bulk create", () => {
       onRequest(params) {
         expect(params.path).toBe("/_bulk");
         expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-        const [action, payload] = params.body.split("\n");
+        const [action, payload] = (params.body as string).split("\n");
         expect(JSON.parse(action)).toEqual({ create: { _index: "test", _id: count } });
         expect(JSON.parse(payload)).toEqual(dataset[count++]);
         return { body: { errors: false, items: [{}] } };
@@ -955,7 +960,7 @@ describe("bulk create", () => {
       onRequest(params) {
         expect(params.path).toBe("/_bulk");
         expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-        const [action, payload] = params.body.split("\n");
+        const [action, payload] = (params.body as string).split("\n");
         expect(JSON.parse(action)).toEqual({ create: { _index: "test", _id: count } });
         expect(JSON.parse(payload)).toEqual({ ...dataset[count++], updatedAt });
         return { body: { errors: false, items: [{}] } };
@@ -1006,7 +1011,7 @@ describe("bulk update", () => {
       onRequest(params) {
         expect(params.path).toBe("/_bulk");
         expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-        const [action, payload] = params.body.split("\n");
+        const [action, payload] = (params.body as string).split("\n");
         expect(JSON.parse(action)).toEqual({ update: { _index: "test", _id: count } });
         expect(JSON.parse(payload)).toEqual({ doc: dataset[count++], doc_as_upsert: true });
         return { body: { errors: false, items: [{}] } };
@@ -1057,7 +1062,7 @@ describe("bulk update", () => {
       onRequest(params) {
         expect(params.path).toBe("/_bulk");
         expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-        const [action, payload] = params.body.split("\n");
+        const [action, payload] = (params.body as string).split("\n");
         expect(JSON.parse(action)).toEqual({ update: { _index: "test", _id: count } });
         expect(JSON.parse(payload)).toEqual({ doc: dataset[count++] });
         return { body: { errors: false, items: [{}] } };
@@ -1073,6 +1078,7 @@ describe("bulk update", () => {
       datasource: dataset.map((d) => JSON.stringify(d)),
       flushBytes: 1,
       concurrency: 1,
+      // @ts-expect-error -- deliberately returns an update action without its doc payload
       onDocument() {
         return [
           {
@@ -1105,7 +1111,7 @@ describe("bulk update", () => {
       onRequest(params) {
         expect(params.path).toBe("/_bulk");
         expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-        const [action, payload] = params.body.split("\n");
+        const [action, payload] = (params.body as string).split("\n");
         expect(JSON.parse(action)).toEqual({ update: { _index: "test", _id: count } });
         expect(JSON.parse(payload)).toEqual({ doc: dataset[count++], doc_as_upsert: true });
         return { body: { errors: false, items: [{ update: { result: "noop" } }] } };
@@ -1159,7 +1165,9 @@ describe("bulk delete", () => {
       onRequest(params) {
         expect(params.path).toBe("/_bulk");
         expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-        expect(JSON.parse(params.body)).toEqual({ delete: { _index: "test", _id: count++ } });
+        expect(JSON.parse(params.body as string)).toEqual({
+          delete: { _index: "test", _id: count++ },
+        });
         return { body: { errors: false, items: [{}] } };
       },
     });
@@ -1198,7 +1206,7 @@ describe("bulk delete", () => {
   });
 
   test("Should perform a bulk request (failure)", async () => {
-    async function handler(req, res) {
+    async function handler(req: IncomingMessage, res: ServerResponse) {
       expect(req.url).toBe("/_bulk");
       expect(req.headers).toMatchObject({ "content-type": "application/x-ndjson" });
 
@@ -1236,7 +1244,7 @@ describe("bulk delete", () => {
       }
     }
 
-    const [{ port }, server] = await buildServer(handler);
+    const [{ port }, server] = (await buildServer(handler)) as StartedServer;
     const client = new Client({ node: `http://localhost:${port}` });
     let id = 0;
     const result = await client.helpers.bulk({
@@ -1364,7 +1372,7 @@ describe("bulk mixed operations", () => {
         expect(params.path).toBe("/_bulk");
         requestCount++;
         if (requestCount === 2) {
-          const lines = params.body.split("\n").filter(Boolean);
+          const lines = (params.body as string).split("\n").filter(Boolean);
           expect(lines.length).toBe(5);
           expect(JSON.parse(lines[0])).toEqual({ index: { _index: "test" } });
           expect(JSON.parse(lines[1])).toEqual({ user: "jon", age: 23 });
@@ -1518,6 +1526,7 @@ describe("errors", () => {
     });
     try {
       await client.helpers.bulk({
+        // @ts-expect-error -- deliberately passes an invalid datasource type
         datasource: "hello",
         onDocument() {
           return {
@@ -1527,7 +1536,7 @@ describe("errors", () => {
       });
     } catch (err) {
       expect(err instanceof errors.ConfigurationError).toBeTruthy();
-      expect(err.message).toBe(
+      expect((err as Error).message).toBe(
         "bulk helper: the datasource must be an array or a buffer or a readable stream or an async generator",
       );
     }
@@ -1538,6 +1547,7 @@ describe("errors", () => {
       node: "http://localhost:9200",
     });
     try {
+      // @ts-expect-error -- deliberately omits the required datasource option
       await client.helpers.bulk({
         onDocument() {
           return {
@@ -1547,7 +1557,7 @@ describe("errors", () => {
       });
     } catch (err) {
       expect(err instanceof errors.ConfigurationError).toBeTruthy();
-      expect(err.message).toBe("bulk helper: the datasource is required");
+      expect((err as Error).message).toBe("bulk helper: the datasource is required");
     }
   });
 
@@ -1556,12 +1566,13 @@ describe("errors", () => {
       node: "http://localhost:9200",
     });
     try {
+      // @ts-expect-error -- deliberately omits the required onDocument option
       await client.helpers.bulk({
         datasource: dataset.slice(),
       });
     } catch (err) {
       expect(err instanceof errors.ConfigurationError).toBeTruthy();
-      expect(err.message).toBe("bulk helper: the onDocument callback is required");
+      expect((err as Error).message).toBe("bulk helper: the onDocument callback is required");
     }
   });
 });
@@ -1576,7 +1587,7 @@ describe("Flush interval", () => {
       onRequest(params) {
         expect(params.path).toBe("/_bulk");
         expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-        const [action, payload] = params.body.split("\n");
+        const [action, payload] = (params.body as string).split("\n");
         expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
         expect(JSON.parse(payload)).toEqual(dataset[count++]);
         return { body: { errors: false, items: [{}] } };
@@ -1628,7 +1639,7 @@ describe("Flush interval", () => {
         expect(count < 2).toBeTruthy();
         expect(params.path).toBe("/_bulk");
         expect(params.headers).toMatchObject({ "content-type": "application/x-ndjson" });
-        const [action, payload] = params.body.split("\n");
+        const [action, payload] = (params.body as string).split("\n");
         expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
         expect(JSON.parse(payload)).toEqual(dataset[count++]);
         return { body: { errors: false, items: [{}] } };
@@ -1648,6 +1659,7 @@ describe("Flush interval", () => {
             // Needed otherwise in Node.js 10
             // the second request will never be sent
             await Promise.resolve();
+            // @ts-expect-error -- b is assigned after bulk() returns; the generator body only runs later
             b.abort();
           }
           yield chunk;
@@ -1686,7 +1698,7 @@ describe("Flush interval", () => {
         expect(params.headers).toMatchObject({
           "content-type": "application/x-ndjson",
         });
-        const [action, payload] = params.body.split("\n");
+        const [action, payload] = (params.body as string).split("\n");
         expect(JSON.parse(action)).toEqual({ index: { _index: "test" } });
         expect(JSON.parse(payload)).toEqual(dataset[count++]);
         return { body: { errors: false, items: [{}] } };

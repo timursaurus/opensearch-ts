@@ -39,6 +39,8 @@ import buildProxy from "./buildProxy.js";
 import buildServer from "./buildServer.js";
 // oxlint-disable-next-line import/default -- export = compiles to module.exports
 import connection from "./MockConnection.js";
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import type Connection from "../../lib/Connection.js";
 
 const { Client } = opensearch;
 
@@ -51,17 +53,35 @@ function skipCompatibleCheck(client: { transport?: object } | object) {
 }
 
 class NoCompatibleCheckClient extends Client {
-  constructor(opts: ConstructorParameters<typeof Client>[0]) {
+  constructor(opts?: ConstructorParameters<typeof Client>[0]) {
     super(opts);
     skipCompatibleCheck(this);
   }
+}
+
+// Named shapes so the default export's declaration emit does not reference private
+// names (MockOnRequestResult, node:util inspect) from MockConnection.ts / lib/Connection.ts.
+interface MockOnRequestResult {
+  body: unknown;
+  statusCode?: number;
+  headers?: import("node:http").IncomingHttpHeaders;
+}
+
+interface MockConnectionModule {
+  MockConnection: typeof Connection;
+  MockConnectionTimeout: typeof Connection;
+  MockConnectionError: typeof Connection;
+  MockConnectionSniff: typeof Connection;
+  buildMockConnection(opts: {
+    onRequest: (params: Connection.RequestOptions) => MockOnRequestResult;
+  }): typeof Connection;
 }
 
 export = {
   buildServer,
   buildCluster,
   buildProxy,
-  connection,
+  connection: connection as MockConnectionModule,
   skipCompatibleCheck,
   Client: NoCompatibleCheckClient,
 };

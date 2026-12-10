@@ -389,6 +389,7 @@ test("ConfigurationError (callback)", async () => {
   });
 
   client.index(
+    // @ts-expect-error deliberately omits required `index` to test the ConfigurationError
     {
       body: { foo: "bar" },
     },
@@ -407,6 +408,7 @@ test("ConfigurationError (promises)", async () => {
   });
 
   client
+    // @ts-expect-error deliberately omits required `index` to test the ConfigurationError
     .index({ body: { foo: "bar" } })
     .then(() => t.fail())
     .catch((err) => {
@@ -422,6 +424,7 @@ test("The callback with a sync error should be called in the next tick", async (
     node: "http://localhost:9200",
   });
 
+  // @ts-expect-error deliberately omits required `index` to test the ConfigurationError
   const transportReturn = client.index({ body: { foo: "bar" } }, (err) => {
     t.ok(err instanceof errors.ConfigurationError);
   });

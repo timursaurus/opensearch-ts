@@ -77,6 +77,7 @@ test("Scroll search", async () => {
 
   const scrollSearch = client.helpers.scrollSearch({
     index: "test",
+    // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
     body: { foo: "bar" },
   });
 
@@ -91,7 +92,7 @@ test("Clear a scroll search", async () => {
   const MockConnection = connection.buildMockConnection({
     onRequest(params) {
       if (params.method === "DELETE") {
-        const body = JSON.parse(params.body);
+        const body = JSON.parse(params.body as string);
         expect(body.scroll_id).toBe("id");
       }
       return {
@@ -118,6 +119,7 @@ test("Clear a scroll search", async () => {
 
   const scrollSearch = client.helpers.scrollSearch({
     index: "test",
+    // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
     body: { foo: "bar" },
   });
 
@@ -173,6 +175,7 @@ test("Scroll search (retry)", async () => {
   const scrollSearch = client.helpers.scrollSearch(
     {
       index: "test",
+      // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
       body: { foo: "bar" },
     },
     {
@@ -207,6 +210,7 @@ test("Scroll search (retry throws and maxRetries)", async () => {
   const scrollSearch = client.helpers.scrollSearch(
     {
       index: "test",
+      // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
       body: { foo: "bar" },
     },
     {
@@ -222,7 +226,7 @@ test("Scroll search (retry throws and maxRetries)", async () => {
     }
   } catch (err) {
     expect(err instanceof errors.ResponseError).toBeTruthy();
-    expect(err.statusCode).toBe(429);
+    expect((err as { statusCode: number }).statusCode).toBe(429);
     expect(count).toBe(expectedAttempts);
   }
 });
@@ -265,6 +269,7 @@ test("Scroll search (retry throws later)", async () => {
   const scrollSearch = client.helpers.scrollSearch(
     {
       index: "test",
+      // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
       body: { foo: "bar" },
     },
     {
@@ -279,7 +284,7 @@ test("Scroll search (retry throws later)", async () => {
     }
   } catch (err) {
     expect(err instanceof errors.ResponseError).toBeTruthy();
-    expect(err.statusCode).toBe(429);
+    expect((err as { statusCode: number }).statusCode).toBe(429);
     expect(count).toBe(expectedAttempts);
   }
 });
@@ -322,6 +327,7 @@ test("Scroll search documents", async () => {
 
   const scrollSearch = client.helpers.scrollDocuments({
     index: "test",
+    // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
     body: { foo: "bar" },
   });
 
@@ -356,6 +362,7 @@ test("Should not retry if maxRetries = 0", async () => {
   const scrollSearch = client.helpers.scrollSearch(
     {
       index: "test",
+      // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
       body: { foo: "bar" },
     },
     {
@@ -371,7 +378,7 @@ test("Should not retry if maxRetries = 0", async () => {
     }
   } catch (err) {
     expect(err instanceof errors.ResponseError).toBeTruthy();
-    expect(err.statusCode).toBe(429);
+    expect((err as { statusCode: number }).statusCode).toBe(429);
     expect(count).toBe(expectedAttempts);
   }
 });
@@ -406,6 +413,7 @@ test("Fix querystring for scroll search", async () => {
   const scrollSearch = client.helpers.scrollSearch({
     index: "test",
     size: 1,
+    // @ts-expect-error -- arbitrary body key; upstream tests pass non-schema bodies
     body: { foo: "bar" },
   });
 

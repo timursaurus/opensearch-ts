@@ -144,6 +144,7 @@ test("async await (ConfigurationError)", async () => {
   });
 
   try {
+    // @ts-expect-error deliberately omits required `index` to test the ConfigurationError
     await client.index({ body: { foo: "bar" } });
     t.fail("Should throw");
   } catch (err) {

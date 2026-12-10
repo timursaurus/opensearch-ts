@@ -31,6 +31,7 @@
 /* oxlint-disable vitest/expect-expect */
 
 import { createRequire } from "node:module";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import os from "node:os";
 import { URL } from "node:url";
 import { createGunzip, gzipSync } from "node:zlib";
@@ -64,19 +65,19 @@ import connection from "../utils/MockConnection.js";
 
 const { MockConnection, MockConnectionTimeout, MockConnectionError } = connection;
 
-function skipCompatibleCheck(target) {
+function skipCompatibleCheck(target: any) {
   const tSymbol = Object.getOwnPropertySymbols(target).filter(
     (symbol) => symbol.description === "compatible check",
   )[0];
   target[tSymbol] = 2;
 }
 
-function tap(planned) {
+function tap(planned: number) {
   expect.assertions(planned);
   let remaining = planned;
-  let resolve;
-  let reject;
-  const promise = new Promise((res, rej) => {
+  let resolve!: () => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
     resolve = res;
     reject = rej;
   });
@@ -84,7 +85,7 @@ function tap(planned) {
     remaining -= 1;
     if (remaining <= 0) resolve();
   }
-  function check(fn) {
+  function check(fn: () => void) {
     try {
       fn();
       hit();
@@ -95,29 +96,29 @@ function tap(planned) {
   }
   return {
     promise,
-    error(err) {
+    error(err: unknown) {
       check(() => expect(err).toBeFalsy());
     },
-    same(actual, expected) {
+    same(actual: unknown, expected: unknown) {
       check(() => expect(actual).toEqual(expected));
     },
-    equal(actual, expected) {
+    equal(actual: unknown, expected: unknown) {
       check(() => expect(actual).toBe(expected));
     },
-    ok(value) {
+    ok(value: unknown) {
       check(() => expect(value).toBeTruthy());
     },
-    notOk(value) {
+    notOk(value: unknown) {
       check(() => expect(value).toBeFalsy());
     },
-    match(actual, expected) {
+    match(actual: unknown, expected: any) {
       // Upstream t.match on these tests is always a partial object match.
       check(() => expect(actual).toMatchObject(expected));
     },
-    type(value, typeName) {
+    type(value: unknown, typeName: string) {
       check(() => expect(typeof value).toBe(typeName));
     },
-    fail(message) {
+    fail(message?: unknown) {
       const err =
         message instanceof Error ? message : new Error(message == null ? "fail" : String(message));
       reject(err);
@@ -129,7 +130,7 @@ function tap(planned) {
 test("Basic", async () => {
   const t = tap(2);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Content-Type", "application/json;utf=8");
     res.end(JSON.stringify({ hello: "world" }));
   }
@@ -258,17 +259,17 @@ test("Basic (options + promises support)", async () => {
 test("Send POST", async () => {
   const t = tap(4);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.match(req.headers, {
       "content-type": "application/json",
       "content-length": "17",
     });
     let json = "";
     req.setEncoding("utf8");
-    req.on("data", (chunk) => {
+    req.on("data", (chunk: string | Buffer) => {
       json += chunk;
     });
-    req.on("error", (err) => t.fail(err));
+    req.on("error", (err: Error) => t.fail(err));
     req.on("end", () => {
       t.same(JSON.parse(json), { hello: "world" });
       res.setHeader("Content-Type", "application/json;utf=8");
@@ -312,17 +313,17 @@ test("Send POST (ndjson)", async () => {
 
   const bulkBody = [{ hello: "world" }, { winter: "is coming" }, { you_know: "for search" }];
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.match(req.headers, {
       "content-type": "application/x-ndjson",
       "content-length": "67",
     });
     let json = "";
     req.setEncoding("utf8");
-    req.on("data", (chunk) => {
+    req.on("data", (chunk: string | Buffer) => {
       json += chunk;
     });
-    req.on("error", (err) => t.fail(err));
+    req.on("error", (err: Error) => t.fail(err));
     req.on("end", () => {
       t.equal(
         json,
@@ -372,16 +373,16 @@ test("Send POST (ndjson)", async () => {
 test("Send stream", async () => {
   const t = tap(4);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.match(req.headers, {
       "content-type": "application/json",
     });
     let json = "";
     req.setEncoding("utf8");
-    req.on("data", (chunk) => {
+    req.on("data", (chunk: string | Buffer) => {
       json += chunk;
     });
-    req.on("error", (err) => t.fail(err));
+    req.on("error", (err: Error) => t.fail(err));
     req.on("end", () => {
       t.same(JSON.parse(json), { hello: "world" });
       res.setHeader("Content-Type", "application/json;utf=8");
@@ -423,16 +424,16 @@ test("Send stream", async () => {
 test("Send stream (bulkBody)", async () => {
   const t = tap(4);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.match(req.headers, {
       "content-type": "application/x-ndjson",
     });
     let json = "";
     req.setEncoding("utf8");
-    req.on("data", (chunk) => {
+    req.on("data", (chunk: string | Buffer) => {
       json += chunk;
     });
-    req.on("error", (err) => t.fail(err));
+    req.on("error", (err: Error) => t.fail(err));
     req.on("end", () => {
       t.same(JSON.parse(json), { hello: "world" });
       res.setHeader("Content-Type", "application/json;utf=8");
@@ -474,7 +475,7 @@ test("Send stream (bulkBody)", async () => {
 test("Not JSON payload from server", async () => {
   const t = tap(2);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Content-Type", "text/plain");
     res.end("hello!");
   }
@@ -523,6 +524,7 @@ test("NoLivingConnectionsError (null connection)", async () => {
     requestTimeout: 30000,
     sniffInterval: false,
     sniffOnStart: false,
+    // @ts-expect-error -- test deliberately returns null from nodeSelector
     nodeSelector(connections) {
       t.equal(connections.length, 1);
       t.ok(connections[0] instanceof Connection);
@@ -557,6 +559,7 @@ test("NoLivingConnectionsError (undefined connection)", async () => {
     requestTimeout: 30000,
     sniffInterval: false,
     sniffOnStart: false,
+    // @ts-expect-error -- test deliberately returns undefined from nodeSelector
     nodeSelector(connections) {
       t.equal(connections.length, 1);
       t.ok(connections[0] instanceof Connection);
@@ -594,7 +597,7 @@ test("SerializationError", async () => {
   });
   skipCompatibleCheck(transport);
 
-  const body = { hello: "world" };
+  const body: Record<string, unknown> = { hello: "world" };
   body.o = body;
   transport.request(
     {
@@ -626,13 +629,13 @@ test("SerializationError (bulk)", async () => {
   });
   skipCompatibleCheck(transport);
 
-  const bulkBody = { hello: "world" };
+  const bulkBody: Record<string, unknown> = { hello: "world" };
   bulkBody.o = bulkBody;
   transport.request(
     {
       method: "POST",
       path: "/hello",
-      bulkBody,
+      bulkBody: bulkBody as unknown as Record<string, any>[], // circular on purpose
     },
     (err) => {
       t.ok(err instanceof SerializationError);
@@ -644,7 +647,7 @@ test("SerializationError (bulk)", async () => {
 test("DeserializationError", async () => {
   const t = tap(1);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Content-Type", "application/json;utf=8");
     res.end('{"hello)');
   }
@@ -682,7 +685,8 @@ test("TimeoutError (should call markDead on the failing connection)", async () =
   const t = tap(2);
 
   class CustomConnectionPool extends ConnectionPool {
-    markDead(connection) {
+    // @ts-expect-error -- upstream test override returns void; base method returns `this`
+    markDead(connection: Connection) {
       t.equal(connection.id, "node1");
       super.markDead(connection);
     }
@@ -696,7 +700,7 @@ test("TimeoutError (should call markDead on the failing connection)", async () =
 
   const transport = new Transport({
     emit: () => {},
-    connectionPool: pool,
+    connectionPool: pool as ConnectionPool,
     serializer: new Serializer(),
     maxRetries: 0,
     requestTimeout: 500,
@@ -721,7 +725,8 @@ test("ConnectionError (should call markDead on the failing connection)", async (
   const t = tap(2);
 
   class CustomConnectionPool extends ConnectionPool {
-    markDead(connection) {
+    // @ts-expect-error -- upstream test override returns void; base method returns `this`
+    markDead(connection: Connection) {
       t.equal(connection.id, "node1");
       super.markDead(connection);
     }
@@ -735,7 +740,7 @@ test("ConnectionError (should call markDead on the failing connection)", async (
 
   const transport = new Transport({
     emit: () => {},
-    connectionPool: pool,
+    connectionPool: pool as ConnectionPool,
     serializer: new Serializer(),
     maxRetries: 0,
     requestTimeout: 30000,
@@ -760,7 +765,7 @@ test("Retry mechanism", async () => {
   const t = tap(2);
 
   let count = 0;
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Content-Type", "application/json;utf=8");
     if (count > 0) {
       res.end(JSON.stringify({ hello: "world" }));
@@ -788,6 +793,7 @@ test("Retry mechanism", async () => {
       },
     ]);
 
+    // @ts-expect-error -- test deliberately omits requestTimeout to exercise the default
     const transport = new Transport({
       emit: () => {},
       connectionPool: pool,
@@ -817,7 +823,7 @@ test("Should not retry if the body is a stream", async () => {
   const t = tap(2);
 
   let count = 0;
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     count++;
     res.setHeader("Content-Type", "application/json;utf=8");
     res.statusCode = 504;
@@ -841,6 +847,7 @@ test("Should not retry if the body is a stream", async () => {
       },
     ]);
 
+    // @ts-expect-error -- test deliberately omits requestTimeout to exercise the default
     const transport = new Transport({
       emit: () => {},
       connectionPool: pool,
@@ -871,7 +878,7 @@ test("Should not retry if the bulkBody is a stream", async () => {
   const t = tap(2);
 
   let count = 0;
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     count++;
     res.setHeader("Content-Type", "application/json;utf=8");
     res.statusCode = 504;
@@ -895,6 +902,7 @@ test("Should not retry if the bulkBody is a stream", async () => {
       },
     ]);
 
+    // @ts-expect-error -- test deliberately omits requestTimeout to exercise the default
     const transport = new Transport({
       emit: () => {},
       connectionPool: pool,
@@ -925,7 +933,7 @@ test("No retry", async () => {
   const t = tap(2);
 
   let count = 0;
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     count++;
     res.setHeader("Content-Type", "application/json;utf=8");
     res.statusCode = 504;
@@ -949,6 +957,7 @@ test("No retry", async () => {
       },
     ]);
 
+    // @ts-expect-error -- test deliberately omits requestTimeout to exercise the default
     const transport = new Transport({
       emit: () => {},
       connectionPool: pool,
@@ -982,7 +991,7 @@ test("Custom retry mechanism", async () => {
   const t = tap(2);
 
   let count = 0;
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Content-Type", "application/json;utf=8");
     if (count > 0) {
       res.end(JSON.stringify({ hello: "world" }));
@@ -1010,6 +1019,7 @@ test("Custom retry mechanism", async () => {
       },
     ]);
 
+    // @ts-expect-error -- test deliberately omits requestTimeout to exercise the default
     const transport = new Transport({
       emit: () => {},
       connectionPool: pool,
@@ -1042,7 +1052,7 @@ test("Should not retry on 429", async () => {
   const t = tap(3);
 
   let count = 0;
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.equal(count++, 0);
     res.statusCode = 429;
     res.setHeader("Content-Type", "application/json;utf=8");
@@ -1084,7 +1094,7 @@ test("Should not retry on 429", async () => {
       },
       (err) => {
         t.ok(err);
-        t.equal(err.statusCode, 429);
+        t.equal((err as ResponseError).statusCode, 429);
         server.stop();
       },
     );
@@ -1096,7 +1106,8 @@ test("Should call markAlive with a successful response", async () => {
   const t = tap(3);
 
   class CustomConnectionPool extends ConnectionPool {
-    markAlive(connection) {
+    // @ts-expect-error -- upstream test override returns void; base method returns `this`
+    markAlive(connection: Connection) {
       t.equal(connection.id, "node1");
       super.markAlive(connection);
     }
@@ -1110,7 +1121,7 @@ test("Should call markAlive with a successful response", async () => {
 
   const transport = new Transport({
     emit: () => {},
-    connectionPool: pool,
+    connectionPool: pool as ConnectionPool,
     serializer: new Serializer(),
     maxRetries: 3,
     requestTimeout: 30000,
@@ -1136,7 +1147,7 @@ test("Should call resurrect on every request", async () => {
   const t = tap(5);
 
   class CustomConnectionPool extends ConnectionPool {
-    resurrect({ now, requestId, name }) {
+    resurrect({ now, requestId, name }: ConnectionPool.resurrectOptions) {
       t.type(now, "number");
       t.type(requestId, "number");
       t.type(name, "string");
@@ -1211,7 +1222,7 @@ test("Should return a request aborter utility", async () => {
 test("Retry mechanism and abort", async () => {
   const t = tap(1);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     setTimeout(() => {
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end(JSON.stringify({ hello: "world" }));
@@ -1305,7 +1316,7 @@ test("Abort a request with the promise API", async () => {
 test("ResponseError", async () => {
   const t = tap(3);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     res.statusCode = 500;
     res.setHeader("Content-Type", "application/json;utf=8");
     res.end(JSON.stringify({ status: 500 }));
@@ -1333,8 +1344,8 @@ test("ResponseError", async () => {
       },
       (err) => {
         t.ok(err instanceof ResponseError);
-        t.same(err.body, { status: 500 });
-        t.equal(err.statusCode, 500);
+        t.same((err as ResponseError).body, { status: 500 });
+        t.equal((err as ResponseError).statusCode, 500);
         server.stop();
       },
     );
@@ -1345,7 +1356,7 @@ test("ResponseError", async () => {
 test("Override requestTimeout", async () => {
   const t = tap(2);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     setTimeout(() => {
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end(JSON.stringify({ hello: "world" }));
@@ -1390,8 +1401,11 @@ describe("sniff", () => {
     const t = tap(1);
 
     class MyTransport extends Transport {
-      sniff(opts) {
-        t.equal(opts.reason, Transport.sniffReasons.SNIFF_ON_START);
+      sniff(opts?: Transport.TransportSniffOptions | ((...args: any[]) => void)) {
+        t.equal(
+          (opts as Transport.TransportSniffOptions).reason,
+          Transport.sniffReasons.SNIFF_ON_START,
+        );
       }
     }
 
@@ -1416,8 +1430,11 @@ describe("sniff", () => {
     const t = tap(2);
 
     class MyTransport extends Transport {
-      sniff(opts) {
-        t.equal(opts.reason, Transport.sniffReasons.SNIFF_ON_CONNECTION_FAULT);
+      sniff(opts?: Transport.TransportSniffOptions | ((...args: any[]) => void)) {
+        t.equal(
+          (opts as Transport.TransportSniffOptions).reason,
+          Transport.sniffReasons.SNIFF_ON_CONNECTION_FAULT,
+        );
       }
     }
 
@@ -1455,8 +1472,11 @@ describe("sniff", () => {
     onTestFinished(() => clock.uninstall());
 
     class MyTransport extends Transport {
-      sniff(opts) {
-        t.equal(opts.reason, Transport.sniffReasons.SNIFF_INTERVAL);
+      sniff(opts?: Transport.TransportSniffOptions | ((...args: any[]) => void)) {
+        t.equal(
+          (opts as Transport.TransportSniffOptions).reason,
+          Transport.sniffReasons.SNIFF_INTERVAL,
+        );
       }
     }
 
@@ -1490,6 +1510,7 @@ describe("sniff", () => {
     const t = tap(1);
 
     class CustomConnectionPool extends ConnectionPool {
+      // @ts-expect-error -- upstream test override returns void; base returns any[]
       nodesToHost() {
         t.fail("This should not be called");
       }
@@ -1500,7 +1521,7 @@ describe("sniff", () => {
 
     const transport = new Transport({
       emit: () => {},
-      connectionPool: pool,
+      connectionPool: pool as unknown as ConnectionPool,
       serializer: new Serializer(),
       maxRetries: 0,
       requestTimeout: 30000,
@@ -1520,12 +1541,13 @@ describe(`Should mark as dead connections where the statusCode is 502/3/4
       and return a ResponseError if there are no more attempts`, () => {
   [502, 503, 504].forEach(runTest);
 
-  function runTest(statusCode) {
+  function runTest(statusCode: number) {
     test(`${statusCode}`, async () => {
       const t = tap(3);
 
       class CustomConnectionPool extends ConnectionPool {
-        markDead(connection) {
+        // @ts-expect-error -- upstream test override returns void; base method returns `this`
+        markDead(connection: Connection) {
           t.ok("called");
           super.markDead(connection);
         }
@@ -1536,7 +1558,7 @@ describe(`Should mark as dead connections where the statusCode is 502/3/4
 
       const transport = new Transport({
         emit: () => {},
-        connectionPool: pool,
+        connectionPool: pool as ConnectionPool,
         serializer: new Serializer(),
         maxRetries: 0,
         requestTimeout: 30000,
@@ -1567,12 +1589,12 @@ describe(`Should mark as dead connections where the statusCode is 502/3/4
 describe("Should retry the request if the statusCode is 502/3/4", () => {
   [502, 503, 504].forEach(runTest);
 
-  function runTest(statusCode) {
+  function runTest(statusCode: number) {
     test(`${statusCode}`, async () => {
       const t = tap(3);
 
       let first = true;
-      function handler(req, res) {
+      function handler(req: IncomingMessage, res: ServerResponse) {
         if (first) {
           first = false;
           res.statusCode = statusCode;
@@ -1582,6 +1604,7 @@ describe("Should retry the request if the statusCode is 502/3/4", () => {
       }
 
       class CustomConnectionPool extends ConnectionPool {
+        // @ts-expect-error -- upstream test override returns void; base method returns `this`
         markDead() {
           t.ok("called");
         }
@@ -1593,7 +1616,7 @@ describe("Should retry the request if the statusCode is 502/3/4", () => {
 
         const transport = new Transport({
           emit: () => {},
-          connectionPool: pool,
+          connectionPool: pool as unknown as ConnectionPool,
           serializer: new Serializer(),
           maxRetries: 1,
           requestTimeout: 30000,
@@ -1678,7 +1701,7 @@ test("Ignore status code", async () => {
 test("Should serialize the querystring", async () => {
   const t = tap(2);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.equal(req.url, "/hello?hello=world&you_know=for%20search");
     res.end("ok");
   }
@@ -1717,7 +1740,7 @@ test("Should serialize the querystring", async () => {
 });
 
 describe("timeout option", () => {
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     setTimeout(() => {
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end(JSON.stringify({ hello: "world" }));
@@ -1962,7 +1985,7 @@ describe("Should cast to boolean HEAD request", () => {
       },
       (err, { statusCode }) => {
         t.ok(err instanceof ResponseError);
-        t.notOk(typeof err.body === "boolean");
+        t.notOk(typeof (err as ResponseError).body === "boolean");
         t.equal(statusCode, 400);
       },
     );
@@ -1993,7 +2016,7 @@ describe("Should cast to boolean HEAD request", () => {
       },
       (err, { statusCode }) => {
         t.ok(err instanceof ResponseError);
-        t.notOk(typeof err.body === "boolean");
+        t.notOk(typeof (err as ResponseError).body === "boolean");
         t.equal(statusCode, 500);
       },
     );
@@ -2004,7 +2027,7 @@ describe("Should cast to boolean HEAD request", () => {
 test("Suggest compression", async () => {
   const t = tap(3);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.match(req.headers, {
       "accept-encoding": "gzip,deflate",
     });
@@ -2050,7 +2073,7 @@ test("Suggest compression", async () => {
 test("Broken compression", async () => {
   const t = tap(2);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.match(req.headers, {
       "accept-encoding": "gzip,deflate",
     });
@@ -2097,7 +2120,7 @@ describe("Warning header", () => {
     const t = tap(3);
 
     const warn = '112 - "cache down" "Wed, 21 Oct 2015 07:28:00 GMT"';
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       res.setHeader("Content-Type", "application/json;utf=8");
       res.setHeader("Warning", warn);
       res.end(JSON.stringify({ hello: "world" }));
@@ -2126,7 +2149,7 @@ describe("Warning header", () => {
         (err, { warnings }) => {
           t.error(err);
           t.same(warnings, [warn]);
-          warnings.forEach((w) => t.type(w, "string"));
+          warnings!.forEach((w: unknown) => t.type(w, "string"));
           server.stop();
         },
       );
@@ -2139,7 +2162,7 @@ describe("Warning header", () => {
 
     const warn1 = '112 - "cache down" "Wed, 21 Oct 2015 07:28:00 GMT"';
     const warn2 = '199 agent "Error message" "2015-01-01"';
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       res.setHeader("Content-Type", "application/json;utf=8");
       res.setHeader("Warning", warn1 + "," + warn2);
       res.end(JSON.stringify({ hello: "world" }));
@@ -2168,7 +2191,7 @@ describe("Warning header", () => {
         (err, { warnings }) => {
           t.error(err);
           t.same(warnings, [warn1, warn2]);
-          warnings.forEach((w) => t.type(w, "string"));
+          warnings!.forEach((w: unknown) => t.type(w, "string"));
           server.stop();
         },
       );
@@ -2179,7 +2202,7 @@ describe("Warning header", () => {
   test("No warnings", async () => {
     const t = tap(2);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end(JSON.stringify({ hello: "world" }));
     }
@@ -2218,7 +2241,7 @@ describe("Warning header", () => {
 test("asStream set to true", async () => {
   const t = tap(3);
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Content-Type", "application/json;utf=8");
     res.end(JSON.stringify({ hello: "world" }));
   }
@@ -2255,10 +2278,10 @@ test("asStream set to true", async () => {
 
         let payload = "";
         body.setEncoding("utf8");
-        body.on("data", (chunk) => {
+        body.on("data", (chunk: string | Buffer) => {
           payload += chunk;
         });
-        body.on("error", (err) => t.fail(err));
+        body.on("error", (err: Error) => t.fail(err));
         body.on("end", () => {
           t.same(JSON.parse(payload), { hello: "world" });
           server.stop();
@@ -2273,7 +2296,7 @@ describe("Compress request", () => {
   test("gzip as request option", async () => {
     const t = tap(4);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.match(req.headers, {
         "content-type": "application/json",
         "content-encoding": "gzip",
@@ -2281,10 +2304,10 @@ describe("Compress request", () => {
       let json = "";
       req
         .pipe(createGunzip())
-        .on("data", (chunk) => {
+        .on("data", (chunk: string | Buffer) => {
           json += chunk;
         })
-        .on("error", (err) => t.fail(err))
+        .on("error", (err: Error) => t.fail(err))
         .on("end", () => {
           t.same(JSON.parse(json), { you_know: "for search" });
           res.setHeader("Content-Type", "application/json;utf=8");
@@ -2329,7 +2352,7 @@ describe("Compress request", () => {
   test("gzip as transport option", async () => {
     const t = tap(4);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.match(req.headers, {
         "content-type": "application/json",
         "content-encoding": "gzip",
@@ -2337,10 +2360,10 @@ describe("Compress request", () => {
       let json = "";
       req
         .pipe(createGunzip())
-        .on("data", (chunk) => {
+        .on("data", (chunk: string | Buffer) => {
           json += chunk;
         })
-        .on("error", (err) => t.fail(err))
+        .on("error", (err: Error) => t.fail(err))
         .on("end", () => {
           t.same(JSON.parse(json), { you_know: "for search" });
           res.setHeader("Content-Type", "application/json;utf=8");
@@ -2383,7 +2406,7 @@ describe("Compress request", () => {
   test("gzip stream body", async () => {
     const t = tap(4);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.match(req.headers, {
         "content-type": "application/json",
         "content-encoding": "gzip",
@@ -2391,10 +2414,10 @@ describe("Compress request", () => {
       let json = "";
       req
         .pipe(createGunzip())
-        .on("data", (chunk) => {
+        .on("data", (chunk: string | Buffer) => {
           json += chunk;
         })
-        .on("error", (err) => t.fail(err))
+        .on("error", (err: Error) => t.fail(err))
         .on("end", () => {
           t.same(JSON.parse(json), { you_know: "for search" });
           res.setHeader("Content-Type", "application/json;utf=8");
@@ -2454,7 +2477,7 @@ describe("Compress request", () => {
       t.fail("Should throw");
     } catch (err) {
       t.ok(err instanceof ConfigurationError);
-      t.equal(err.message, "Invalid compression: 'deflate'");
+      t.equal((err as Error).message, "Invalid compression: 'deflate'");
     }
     await t.promise;
   });
@@ -2462,7 +2485,7 @@ describe("Compress request", () => {
   test("Should skip the compression for empty strings/null/undefined", async () => {
     const t = tap(9);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.equal(req.headers["content-encoding"], undefined);
       t.equal(req.headers["content-type"], undefined);
       res.end();
@@ -2496,6 +2519,7 @@ describe("Compress request", () => {
             {
               method: "GET",
               path: "/hello",
+              // @ts-expect-error -- test deliberately passes body: null
               body: null,
             },
             (err) => {
@@ -2523,7 +2547,7 @@ describe("Compress request", () => {
     const t = tap(7);
 
     let count = 0;
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.match(req.headers, {
         "content-type": "application/json",
         "content-encoding": "gzip",
@@ -2531,10 +2555,10 @@ describe("Compress request", () => {
       let json = "";
       req
         .pipe(createGunzip())
-        .on("data", (chunk) => {
+        .on("data", (chunk: string | Buffer) => {
           json += chunk;
         })
-        .on("error", (err) => t.fail(err))
+        .on("error", (err: Error) => t.fail(err))
         .on("end", () => {
           t.same(JSON.parse(json), { you_know: "for search" });
           res.setHeader("Content-Type", "application/json;utf=8");
@@ -2588,7 +2612,7 @@ describe("Headers configuration", () => {
   test("Global option", async () => {
     const t = tap(3);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.match(req.headers, { "x-foo": "bar" });
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end(JSON.stringify({ hello: "world" }));
@@ -2630,7 +2654,7 @@ describe("Headers configuration", () => {
   test("Global option and custom option", async () => {
     const t = tap(3);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.match(req.headers, {
         "x-foo": "bar",
         "x-baz": "faz",
@@ -2678,7 +2702,7 @@ describe("Headers configuration", () => {
   test("Custom options should override global option", async () => {
     const t = tap(3);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.match(req.headers, { "x-foo": "faz" });
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end(JSON.stringify({ hello: "world" }));
@@ -2763,7 +2787,7 @@ describe("Should accept custom querystring in the optons object", () => {
   test("Options object", async () => {
     const t = tap(3);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.equal(req.url, "/hello?foo=bar");
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end(JSON.stringify({ hello: "world" }));
@@ -2805,7 +2829,7 @@ describe("Should accept custom querystring in the optons object", () => {
   test("Options object and params", async () => {
     const t = tap(3);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       t.equal(req.url, "/hello?baz=faz&foo=bar");
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end(JSON.stringify({ hello: "world" }));
@@ -2854,7 +2878,7 @@ test("Should add an User-Agent header", async () => {
     process.version
   })`;
 
-  function handler(req, res) {
+  function handler(req: IncomingMessage, res: ServerResponse) {
     t.match(req.headers, {
       "user-agent": userAgent,
     });
@@ -2924,7 +2948,7 @@ describe("Secure json parsing", () => {
   test("__proto__ protection", async () => {
     const t = tap(2);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end('{"__proto__":{"a":1}}');
     }
@@ -2962,7 +2986,7 @@ describe("Secure json parsing", () => {
   test("constructor protection", async () => {
     const t = tap(2);
 
-    function handler(req, res) {
+    function handler(req: IncomingMessage, res: ServerResponse) {
       res.setHeader("Content-Type", "application/json;utf=8");
       res.end('{"constructor":{"prototype":{"bar":"baz"}}}');
     }
@@ -3052,7 +3076,7 @@ test("The callback with a sync error should be called in the next tick - json", 
   });
   skipCompatibleCheck(transport);
 
-  const body = { a: true };
+  const body: Record<string, unknown> = { a: true };
   body.o = body;
 
   const transportReturn = transport.request(
@@ -3066,8 +3090,8 @@ test("The callback with a sync error should be called in the next tick - json", 
     },
   );
 
-  t.type(transportReturn.then, "function");
-  t.type(transportReturn.catch, "function");
+  t.type((transportReturn as unknown as Promise<unknown>).then, "function");
+  t.type((transportReturn as unknown as Promise<unknown>).catch, "function");
   t.type(transportReturn.abort, "function");
   await t.promise;
 });
@@ -3089,7 +3113,7 @@ test("The callback with a sync error should be called in the next tick - ndjson"
   });
   skipCompatibleCheck(transport);
 
-  const field = { a: true };
+  const field: Record<string, unknown> = { a: true };
   field.o = field;
 
   const transportReturn = transport.request(
@@ -3103,8 +3127,8 @@ test("The callback with a sync error should be called in the next tick - ndjson"
     },
   );
 
-  t.type(transportReturn.then, "function");
-  t.type(transportReturn.catch, "function");
+  t.type((transportReturn as unknown as Promise<unknown>).then, "function");
+  t.type((transportReturn as unknown as Promise<unknown>).catch, "function");
   t.type(transportReturn.abort, "function");
   await t.promise;
 });

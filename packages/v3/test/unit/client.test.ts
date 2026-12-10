@@ -103,7 +103,7 @@ function tap(planned: number) {
   };
 }
 
-type LooseClient = Client & Record<string, any>;
+type LooseClient = opensearch.Client & Record<string, any>;
 
 describe("Configure host", () => {
   test("Single string", () => {
@@ -530,21 +530,25 @@ describe("Extend client APIs", () => {
     const t = tap(5);
 
     const client = new Client({ node: "http://localhost:9200" }) as LooseClient;
-    client.extend("method", ({ makeRequest, result, ConfigurationError }) => {
-      t.type(makeRequest, "function");
-      t.ok(new ConfigurationError() instanceof Error);
-      t.same(result, {
-        body: null,
-        statusCode: null,
-        headers: null,
-        warnings: null,
-      });
+    client.extend(
+      "method",
+      ({ makeRequest, result, ConfigurationError }: opensearch.ClientExtendsCallbackOptions) => {
+        t.type(makeRequest, "function");
+        // @ts-expect-error deliberately constructs without the required message
+        t.ok(new ConfigurationError() instanceof Error);
+        t.same(result, {
+          body: null,
+          statusCode: null,
+          headers: null,
+          warnings: null,
+        });
 
-      return (params: unknown, options: unknown) => {
-        t.same(params, { you_know: "for search" });
-        t.same(options, { winter: "is coming" });
-      };
-    });
+        return (params: unknown, options: unknown) => {
+          t.same(params, { you_know: "for search" });
+          t.same(options, { winter: "is coming" });
+        };
+      },
+    );
 
     client.method({ you_know: "for search" }, { winter: "is coming" });
     await t.promise;
@@ -554,21 +558,25 @@ describe("Extend client APIs", () => {
     const t = tap(5);
 
     const client = new Client({ node: "http://localhost:9200" }) as LooseClient;
-    client.extend("namespace.method", ({ makeRequest, result, ConfigurationError }) => {
-      t.type(makeRequest, "function");
-      t.ok(new ConfigurationError() instanceof Error);
-      t.same(result, {
-        body: null,
-        statusCode: null,
-        headers: null,
-        warnings: null,
-      });
+    client.extend(
+      "namespace.method",
+      ({ makeRequest, result, ConfigurationError }: opensearch.ClientExtendsCallbackOptions) => {
+        t.type(makeRequest, "function");
+        // @ts-expect-error deliberately constructs without the required message
+        t.ok(new ConfigurationError() instanceof Error);
+        t.same(result, {
+          body: null,
+          statusCode: null,
+          headers: null,
+          warnings: null,
+        });
 
-      return (params: unknown, options: unknown) => {
-        t.same(params, { you_know: "for search" });
-        t.same(options, { winter: "is coming" });
-      };
-    });
+        return (params: unknown, options: unknown) => {
+          t.same(params, { you_know: "for search" });
+          t.same(options, { winter: "is coming" });
+        };
+      },
+    );
 
     client.namespace.method({ you_know: "for search" }, { winter: "is coming" });
     await t.promise;
@@ -578,37 +586,45 @@ describe("Extend client APIs", () => {
     const t = tap(10);
 
     const client = new Client({ node: "http://localhost:9200" }) as LooseClient;
-    client.extend("namespace.method1", ({ makeRequest, result, ConfigurationError }) => {
-      t.type(makeRequest, "function");
-      t.ok(new ConfigurationError() instanceof Error);
-      t.same(result, {
-        body: null,
-        statusCode: null,
-        headers: null,
-        warnings: null,
-      });
+    client.extend(
+      "namespace.method1",
+      ({ makeRequest, result, ConfigurationError }: opensearch.ClientExtendsCallbackOptions) => {
+        t.type(makeRequest, "function");
+        // @ts-expect-error deliberately constructs without the required message
+        t.ok(new ConfigurationError() instanceof Error);
+        t.same(result, {
+          body: null,
+          statusCode: null,
+          headers: null,
+          warnings: null,
+        });
 
-      return (params: unknown, options: unknown) => {
-        t.same(params, { you_know: "for search" });
-        t.same(options, { winter: "is coming" });
-      };
-    });
+        return (params: unknown, options: unknown) => {
+          t.same(params, { you_know: "for search" });
+          t.same(options, { winter: "is coming" });
+        };
+      },
+    );
 
-    client.extend("namespace.method2", ({ makeRequest, result, ConfigurationError }) => {
-      t.type(makeRequest, "function");
-      t.ok(new ConfigurationError() instanceof Error);
-      t.same(result, {
-        body: null,
-        statusCode: null,
-        headers: null,
-        warnings: null,
-      });
+    client.extend(
+      "namespace.method2",
+      ({ makeRequest, result, ConfigurationError }: opensearch.ClientExtendsCallbackOptions) => {
+        t.type(makeRequest, "function");
+        // @ts-expect-error deliberately constructs without the required message
+        t.ok(new ConfigurationError() instanceof Error);
+        t.same(result, {
+          body: null,
+          statusCode: null,
+          headers: null,
+          warnings: null,
+        });
 
-      return (params: unknown, options: unknown) => {
-        t.same(params, { you_know: "for search" });
-        t.same(options, { winter: "is coming" });
-      };
-    });
+        return (params: unknown, options: unknown) => {
+          t.same(params, { you_know: "for search" });
+          t.same(options, { winter: "is coming" });
+        };
+      },
+    );
 
     client.namespace.method1({ you_know: "for search" }, { winter: "is coming" });
     client.namespace.method2({ you_know: "for search" }, { winter: "is coming" });
@@ -680,7 +696,7 @@ describe("Extend client APIs", () => {
       node: "http://localhost:9200",
       Transport: MyTransport,
     }) as LooseClient;
-    client.extend("method", ({ makeRequest }) => {
+    client.extend("method", ({ makeRequest }: opensearch.ClientExtendsCallbackOptions) => {
       return (params: unknown, options: unknown) => makeRequest(params as never, options as never);
     });
 
@@ -1261,7 +1277,7 @@ test("Issue #253 with promises", async () => {
       }
 
       if (typeof callback === "undefined") {
-        return delay().then(() => super.request(params, options));
+        return delay().then(() => super.request(params, options)) as never; // plain Promise, test omits abort()
       }
 
       delay().then(() => super.request(params, options, callback));
@@ -1307,7 +1323,7 @@ test("Issue #253 with callbacks", async () => {
       }
 
       if (typeof callback === "undefined") {
-        return delay().then(() => super.request(params, options));
+        return delay().then(() => super.request(params, options)) as never; // plain Promise, test omits abort()
       }
 
       delay().then(() => super.request(params, options, callback));
