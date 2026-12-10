@@ -1,0 +1,96 @@
+{{{opensearch_license}}}
+{{{generated_code_warning}}}
+
+'use strict';
+
+/* oxlint-disable import/default, typescript/no-unsafe-declaration-merging, typescript/no-this-alias -- export =, class/interface merge, lazy getter self */
+
+import utils from './utils.js';
+import type * as API from './index.js';
+import type * as Global from './_types/_global.js';
+import type Transport from '../lib/Transport.js';
+{{#api_modules}}
+import {{{prototype_name}}}Ctor from '{{{path}}}.js';
+{{/api_modules}}
+{{#root_functions}}
+import {{{prototype_name}}}Fn from '{{{path}}}.js';
+{{/root_functions}}
+/* oxlint-enable import/default */
+
+const { kConfigErr } = utils;
+const kApiModules = Symbol('api modules');
+
+// Namespace constructors and root function modules are required once at
+// module load time (not per Client instance) to avoid paying `require()`
+// resolution cost (and any installed require-hook overhead, e.g. APM/OTel
+// auto-instrumentation) on every `new Client()` / `client.child()` call.
+
+class OpenSearchAPI {
+  constructor (opts: { ConfigurationError: new (message: string) => Error }) {
+    (this as any)[kConfigErr] = opts.ConfigurationError;
+    (this as any)[kApiModules] = {};
+
+    // Setup Root API Functions
+    /** @namespace {{{doc_namespace}}} */
+    {{#root_functions}}
+    (this as any).{{{prototype_name}}} = {{{prototype_name}}}Fn.bind(this as any);
+    {{/root_functions}}
+
+    {{#deprecated_root_functions}}
+    // Deprecated: Use {{{prototype_name}}} instead.
+    (this as any).{{{snake_cased_name}}} = {{{prototype_name}}}Fn.bind(this as any);
+    {{/deprecated_root_functions}}
+
+    // Setup API Modules
+    // Each namespace is instantiated lazily on first access
+    const kApiModulesMap = (this as any)[kApiModules];
+    const self = this;
+    Object.defineProperties(this, {
+    {{#api_modules}}
+      {{{prototype_name}}}: { get() { return kApiModulesMap.{{{prototype_name}}} ?? (kApiModulesMap.{{{prototype_name}}} = new ({{{prototype_name}}}Ctor as any)(self)) } },
+    {{/api_modules}}
+
+    {{#deprecated_api_modules}}
+      // Deprecated: Use {{{prototype_name}}} instead.
+      {{{snake_cased_name}}}: { get() { return kApiModulesMap.{{{prototype_name}}} ?? (kApiModulesMap.{{{prototype_name}}} = new ({{{prototype_name}}}Ctor as any)(self)) } },
+    {{/deprecated_api_modules}}
+    });
+  }
+}
+
+namespace OpenSearchAPI {
+  export type callbackFn<TResponse> = (err: Transport.ApiError, result: TResponse) => void;
+
+  export interface HttpRequest {
+    path: string;
+    querystring?: Global.Params;
+    headers?: Record<string, any>;
+    body?: Record<string, any> | Record<string, any>[] | string;
+  }
+}
+
+interface OpenSearchAPI {
+  {{#namespaces}}
+  {{{name}}}: {
+    {{#functions}}
+    {{> type.function.mustache}}
+    {{/functions}}
+  };
+
+  {{/namespaces}}
+
+  http: {
+    {{#http_methods}}
+    {{{.}}} (params: OpenSearchAPI.HttpRequest, options?: Transport.TransportRequestOptions): Transport.TransportRequestPromise<Transport.ApiResponse>;
+    {{{.}}} (params: OpenSearchAPI.HttpRequest, callback: OpenSearchAPI.callbackFn<Transport.ApiResponse>): Transport.TransportRequestCallback;
+    {{{.}}} (params: OpenSearchAPI.HttpRequest, options: Transport.TransportRequestOptions, callback: OpenSearchAPI.callbackFn<Transport.ApiResponse>): Transport.TransportRequestCallback;
+
+    {{/http_methods}}
+  };
+
+  {{#core_functions}}
+  {{> type.function.mustache}}
+  {{/core_functions}}
+}
+
+export = OpenSearchAPI;

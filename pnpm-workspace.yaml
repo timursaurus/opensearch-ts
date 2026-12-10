@@ -1,0 +1,8 @@
+packages:
+  - "packages/*"
+
+catalog:
+  "@sinonjs/fake-timers": ^15.5.0
+  "@types/node": ^22.19.0
+  typescript: ^5.9.3
+  vitest: ^3.2.4

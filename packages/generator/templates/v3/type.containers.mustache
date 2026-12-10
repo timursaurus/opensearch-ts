@@ -1,0 +1,20 @@
+{{{opensearch_license}}}
+{{{generated_code_warning}}}
+
+{{#needs_transport}}
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import type Transport from '../../lib/Transport.js';
+{{/needs_transport}}
+{{#imports}}
+import type * as {{{name}}} from '{{{path}}}'
+{{/imports}}
+
+{{#types}}
+{{#is_interface}}
+export interface {{{name}}} {{{definition}}}
+{{/is_interface}}
+{{^is_interface}}
+export type {{{name}}} = {{{definition}}}
+{{/is_interface}}
+
+{{/types}}

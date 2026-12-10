@@ -1,0 +1,84 @@
+{{{opensearch_license}}}
+{{{generated_code_warning}}}
+
+'use strict';
+
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import utils from '../utils.js';
+{{#type_imports}}
+import type * as {{{name}}} from '{{{path}}}';
+{{/type_imports}}
+{{#needs_transport}}
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import type Transport from '../../lib/Transport.js';
+{{/needs_transport}}
+
+const { normalizeArguments{{#with_path_params}}, parsePathParam{{/with_path_params}}{{#required}}, handleMissingParam{{/required}} } = utils;
+
+/**
+ * {{{method_description}}}
+ * <br/> See Also: {{{reference}}}
+ *
+ * @memberOf {{{doc_namespace}}}
+ *
+ * @param {object} {{{params_container}}}{{{params_container_description}}}
+ {{#parameter_descriptions}}
+ * @param {{{type}}} {{{jsdoc_name}}} {{#deprecated}}DEPRECATED {{/deprecated}}{{{description}}}
+ {{/parameter_descriptions}}
+{{^params_container_description}}
+ *
+{{/params_container_description}}
+ * @param {TransportRequestOptions} [options] - Options for {@link Transport#request}
+ * @param {function} [callback] - Callback that handles errors and response
+ *
+ * @returns {{{return_type}}}
+ */
+function {{{function_name}}}(this: utils.ApiHost, params: any, options: any, callback: any) {
+  [params, options, callback] = normalizeArguments(params, options, callback);
+  {{#required_params}}
+  if (params.{{.}} == null) return handleMissingParam('{{.}}', this, callback);
+  {{/required_params}}
+
+  let { body, {{#path_params}}{{.}}, {{/path_params}}...querystring } = params;
+  {{#path_params}}
+  {{{.}}} = parsePathParam({{{.}}});
+  {{/path_params}}
+
+  {{#paths_are_uniform}}
+  const path = {{{uniform_path}}};
+  {{/paths_are_uniform}}
+  {{^paths_are_uniform}}
+  let path;
+  {{#diverged_paths}}
+ {{{guard}}}{{{condition}}} {
+    path = {{{path}}};
+  }{{/diverged_paths}}
+  {{/paths_are_uniform}}
+  const method = {{{http_verb}}};
+  {{^body_required}}
+  body = body || '';
+  {{/body_required}}
+
+  {{#bulk_body}}
+  return this.transport.request({ method, path, querystring, bulkBody: body }, options, callback);
+  {{/bulk_body}}
+  {{^bulk_body}}
+  return this.transport.request({ method, path, querystring, body }, options, callback);
+  {{/bulk_body}}
+}
+
+{{#has_types}}
+namespace {{{function_name}}} {
+{{#types}}
+{{#is_interface}}
+export interface {{{name}}} {{{definition}}}
+{{/is_interface}}
+{{^is_interface}}
+export type {{{name}}} = {{{definition}}}
+{{/is_interface}}
+
+{{/types}}
+}
+
+{{/has_types}}
+export = {{{function_name}}};

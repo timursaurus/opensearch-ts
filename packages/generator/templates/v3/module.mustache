@@ -1,0 +1,27 @@
+{{{opensearch_license}}}
+{{{generated_code_warning}}}
+
+'use strict';
+
+/** @namespace {{doc_namespace}} */
+
+// All operation modules are required once at module load time (not per
+// instance) to avoid paying `require()` resolution cost on every Client
+// construction.
+{{#functions}}
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import {{{prototype_name}}}Fn from '{{{path}}}.js';
+{{/functions}}
+
+function {{{module_name}}}(this: any, bindObj: any) {
+  {{#functions}}
+  this.{{{prototype_name}}} = {{{prototype_name}}}Fn.bind(bindObj);
+  {{/functions}}
+
+  {{#deprecated_functions}}
+  // Deprecated: Use {{{prototype_name}}} instead.
+  this.{{{snake_cased_name}}} = {{{prototype_name}}}Fn.bind(bindObj);
+  {{/deprecated_functions}}
+}
+
+export = {{{module_name}}};

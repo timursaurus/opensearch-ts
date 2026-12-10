@@ -1,0 +1,76 @@
+{
+  "name": "@opensearch-ts/v3",
+  "version": "3.10.0",
+  "license": "Apache-2.0",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.txt",
+    "NOTICE.txt"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      ".": [
+        "dist/index.d.ts"
+      ],
+      "aws": [
+        "dist/lib/aws/index.d.ts"
+      ],
+      "aws-v3": [
+        "dist/lib/aws/index-v3.d.ts"
+      ],
+      "dist/*": [
+        "dist/*"
+      ],
+      "*": [
+        "dist/*"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "import": "./dist/index.mjs"
+    },
+    "./aws": "./dist/lib/aws/index.js",
+    "./aws-v3": "./dist/lib/aws/index-v3.js",
+    "./*": "./dist/*"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "build": "rm -rf dist && tsc -p tsconfig.json && node scripts/finish-dist.js"
+  },
+  "dependencies": {
+    "aws4": "^1.11.0",
+    "debug": "^4.3.1",
+    "json11": "^2.0.0",
+    "ms": "^2.1.3",
+    "secure-json-parse": "^2.4.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/types": "^3.975.1",
+    "@opensearch-project/opensearch": "3.10.0",
+    "@sinonjs/fake-timers": "catalog:",
+    "@types/aws4": "^1.11.6",
+    "@types/debug": "^4.1.13",
+    "@types/ms": "^2.1.0",
+    "@types/node": "catalog:",
+    "@types/stoppable": "^1.1.3",
+    "@types/uuid": "8.3.2",
+    "into-stream": "^6.0.0",
+    "proxy": "^1.0.2",
+    "split2": "^4.2.0",
+    "stoppable": "^1.1.0",
+    "typescript": "catalog:",
+    "uuid": "^8.3.2",
+    "vitest": "catalog:",
+    "workq": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

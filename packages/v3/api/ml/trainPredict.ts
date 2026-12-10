@@ -1,0 +1,77 @@
+/*
+ * Copyright OpenSearch Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ *
+ */
+
+/*
+ * This file was generated from the OpenSearch API Spec. Do NOT edit it
+ * manually. If you want to make changes, either update the spec or
+ * modify the API generator.
+ */
+
+"use strict";
+
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import utils from "../utils.js";
+import type * as Global from "../_types/_global.js";
+import type * as Ml_Common from "../_types/ml._common.js";
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import type Transport from "../../lib/Transport.js";
+
+const { normalizeArguments, parsePathParam, handleMissingParam } = utils;
+
+/**
+ * Trains a model and predicts against the same training dataset.
+ * <br/> See Also: {@link undefined - ml.train_predict}
+ *
+ * @memberOf API-Ml
+ *
+ * @param {object} params
+ * @param {string} params.algorithm_name
+ * @param {object} [params.body]
+ *
+ * @param {TransportRequestOptions} [options] - Options for {@link Transport#request}
+ * @param {function} [callback] - Callback that handles errors and response
+ *
+ * @returns {{abort: function(), then: function(), catch: function()}|Promise<never>|*}
+ */
+function trainPredictFunc(this: utils.ApiHost, params: any, options: any, callback: any) {
+  [params, options, callback] = normalizeArguments(params, options, callback);
+  if (params.algorithm_name == null) return handleMissingParam("algorithm_name", this, callback);
+
+  let { body, algorithm_name, ...querystring } = params;
+  algorithm_name = parsePathParam(algorithm_name);
+
+  const path = "/_plugins/_ml/_train_predict/" + algorithm_name;
+  const method = "POST";
+  body = body || "";
+
+  return this.transport.request({ method, path, querystring, body }, options, callback);
+}
+
+namespace trainPredictFunc {
+  export interface Ml_TrainPredict_Request extends Global.Params {
+    algorithm_name: string;
+    body?: Ml_TrainPredict_RequestBody;
+  }
+
+  export type Ml_TrainPredict_RequestBody = {
+    input_data?: Ml_Common.PredictionResult;
+    input_index?: string[];
+    input_query?: Ml_Common.InputQuery;
+    parameters?: Ml_Common.TrainParameters;
+  };
+
+  export interface Ml_TrainPredict_Response extends Transport.ApiResponse {
+    body: Ml_TrainPredict_ResponseBody;
+  }
+
+  export type Ml_TrainPredict_ResponseBody = Ml_Common.TrainPredictResponse;
+}
+
+export = trainPredictFunc;

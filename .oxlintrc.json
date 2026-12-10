@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "import", "node", "vitest"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "dist",
+    "coverage",
+    "docs/plan/seeds",
+    "fixtures",
+    "packages/v3/index.mjs",
+    "packages/v3/test/package/samples"
+  ]
+}

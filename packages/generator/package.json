@@ -1,0 +1,26 @@
+{
+  "name": "@opensearch-ts/generator",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "generate": "tsx src/generate_api.ts --target v3 && tsx src/generate_oracle.ts && pnpm --dir ../.. exec oxfmt packages/v3/api packages/v3/test/types/oracle.test-d.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "json-schema-to-typescript": "^14.1.0",
+    "lodash": "^4.18.1",
+    "mustache": "^4.2.0",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@types/json-schema": "^7.0.15",
+    "@types/lodash": "^4.17.20",
+    "@types/mustache": "^4.2.6",
+    "@types/node": "catalog:",
+    "tsx": "^4.20.6",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

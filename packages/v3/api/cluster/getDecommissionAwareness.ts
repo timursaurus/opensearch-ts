@@ -1,0 +1,77 @@
+/*
+ * Copyright OpenSearch Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ *
+ */
+
+/*
+ * This file was generated from the OpenSearch API Spec. Do NOT edit it
+ * manually. If you want to make changes, either update the spec or
+ * modify the API generator.
+ */
+
+"use strict";
+
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import utils from "../utils.js";
+import type * as Cluster_DecommissionAwareness from "../_types/cluster.decommission_awareness.js";
+import type * as Global from "../_types/_global.js";
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import type Transport from "../../lib/Transport.js";
+
+const { normalizeArguments, parsePathParam, handleMissingParam } = utils;
+
+/**
+ * Retrieves the decommission status for all zones.
+ * <br/> See Also: {@link https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-decommission/#getting-zone-decommission-status - cluster.get_decommission_awareness}
+ *
+ * @memberOf API-Cluster
+ *
+ * @param {object} params
+ * @param {string} params.awareness_attribute_name - The name of the awareness attribute.
+ *
+ * @param {TransportRequestOptions} [options] - Options for {@link Transport#request}
+ * @param {function} [callback] - Callback that handles errors and response
+ *
+ * @returns {{abort: function(), then: function(), catch: function()}|Promise<never>|*}
+ */
+function getDecommissionAwarenessFunc(
+  this: utils.ApiHost,
+  params: any,
+  options: any,
+  callback: any,
+) {
+  [params, options, callback] = normalizeArguments(params, options, callback);
+  if (params.awareness_attribute_name == null)
+    return handleMissingParam("awareness_attribute_name", this, callback);
+
+  let { body, awareness_attribute_name, ...querystring } = params;
+  awareness_attribute_name = parsePathParam(awareness_attribute_name);
+
+  const path = "/_cluster/decommission/awareness/" + awareness_attribute_name + "/_status";
+  const method = "GET";
+  body = body || "";
+
+  return this.transport.request({ method, path, querystring, body }, options, callback);
+}
+
+namespace getDecommissionAwarenessFunc {
+  export interface Cluster_GetDecommissionAwareness_Request extends Global.Params {
+    awareness_attribute_name: string;
+  }
+
+  export interface Cluster_GetDecommissionAwareness_Response extends Transport.ApiResponse {
+    body: Cluster_GetDecommissionAwareness_ResponseBody;
+  }
+
+  export type Cluster_GetDecommissionAwareness_ResponseBody = Record<
+    string,
+    Cluster_DecommissionAwareness.DecommissionStatus
+  >;
+}
+
+export = getDecommissionAwarenessFunc;
