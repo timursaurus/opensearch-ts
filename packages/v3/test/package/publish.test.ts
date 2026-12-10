@@ -94,8 +94,9 @@ process.stdout.write(JSON.stringify(out));
   return cachedReport;
 }
 
+// dist/ is built by the `test` script before vitest starts. Rebuilding here
+// would delete dist/ while other projects import it.
 beforeAll(() => {
-  run("pnpm", ["run", "build"], packageRoot);
   temp = mkdtempSync(path.join(tmpdir(), "opensearch-ts-v3-pack-"));
   run("pnpm", ["pack", "--pack-destination", temp], packageRoot);
 
