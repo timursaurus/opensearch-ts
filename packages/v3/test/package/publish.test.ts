@@ -11,6 +11,11 @@ const samplesDir = path.join(__dirname, "samples");
 const requireHere = createRequire(path.join(packageRoot, "package.json"));
 
 const deepPaths = [
+  "index.js",
+  "lib/Client.js",
+  "lib/Helpers.js",
+  "lib/Serializer.js",
+  "lib/tools.js",
   "lib/Transport.js",
   "lib/Connection.js",
   "lib/errors.js",
@@ -66,8 +71,8 @@ for (const id of ids) {
   const imported = await import(id);
   const required = require(id);
   out[id] = {
-    importKeys: Object.keys(imported).filter((key) => key !== "__esModule").sort(),
-    requireKeys: Object.keys(required).filter((key) => key !== "__esModule").sort(),
+    importKeys: Object.keys(imported).sort(),
+    requireKeys: Object.keys(required).sort(),
     requireSymbols: Object.getOwnPropertySymbols(required).map((symbol) => symbol.description).sort(),
   };
 }
@@ -139,7 +144,7 @@ test("require and import entry points", () => {
 });
 
 test("deep path export names match the oracle", () => {
-  expect(deepPaths).toHaveLength(6);
+  expect(deepPaths).toHaveLength(11);
   const { installed, oracle } = exportReport();
   for (const deep of deepPaths) {
     const id = `@opensearch-project/opensearch/${deep}`;
@@ -147,14 +152,15 @@ test("deep path export names match the oracle", () => {
   }
 });
 
-test("typescript import compiles for node10, node16, and bundler", () => {
-  const source = `
-import { Client, ApiResponse } from "@opensearch-project/opensearch";
+test("package.json is the published manifest", () => {
+  const manifest = requireInstalled("@opensearch-project/opensearch/package.json");
+  expect(manifest).toMatchObject({ version: "3.10.0", license: "Apache-2.0" });
+  expect(manifest.dependencies).toHaveProperty("aws4");
+});
 
-export const client: Client = new Client({ node: "http://localhost:9200" });
-export type Response = ApiResponse;
-`;
-  writeFileSync(path.join(temp, "consume.ts"), source);
+test("typescript import compiles for node10, node16, and bundler", () => {
+  // consumer.ts also compiles against upstream, in `pnpm typecheck`.
+  copyFileSync(path.join(__dirname, "consumer.ts"), path.join(temp, "consumer.ts"));
   const tscBin = (pkg: string) =>
     path.join(path.dirname(requireHere.resolve(`${pkg}/package.json`)), "bin", "tsc");
   const tsc = tscBin("typescript");
@@ -166,6 +172,16 @@ export type Response = ApiResponse;
       options: {
         module: "commonjs",
         moduleResolution: "node10",
+      },
+    },
+    {
+      // The TS <=6 default for CommonJS. `any` must not leak in here.
+      name: "node10-no-interop",
+      tsc: tscBin("typescript-5"),
+      options: {
+        module: "commonjs",
+        moduleResolution: "node10",
+        esModuleInterop: false,
       },
     },
     {
@@ -187,14 +203,16 @@ export type Response = ApiResponse;
   for (const config of configs) {
     const tsconfig = {
       compilerOptions: {
+        esModuleInterop: true,
         ...config.options,
         strict: true,
         noEmit: true,
         skipLibCheck: true,
         target: "ES2022",
-        esModuleInterop: true,
+        types: ["node"],
+        typeRoots: [path.join(packageRoot, "node_modules/@types")],
       },
-      files: ["consume.ts"],
+      files: ["consumer.ts"],
     };
     const configPath = path.join(temp, `tsconfig.${config.name}.json`);
     writeFileSync(configPath, JSON.stringify(tsconfig));

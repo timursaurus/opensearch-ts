@@ -530,6 +530,7 @@ test("Should not close a connection if there are open requests (with agent disab
     async ({ port }) => {
       const connection = new Connection({
         url: new URL(`http://localhost:${port}`),
+        // @ts-expect-error 3.10.0 accepts false at runtime; its types only allow it on the client
         agent: false,
       });
       const pending = send(connection, {

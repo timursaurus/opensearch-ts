@@ -754,12 +754,14 @@ test("Should create child client", async () => {
 
     child.on("request", (_err, { meta }) => {
       debug("Count", count);
+      // 3.10.0 adds `auth` to the request params at runtime; its types do not declare it.
+      const sentAuth = (meta.request.params as { auth?: unknown }).auth;
       if (count === 0) {
-        t.equal(JSON.stringify(meta.request.params.auth), undefined);
+        t.equal(JSON.stringify(sentAuth), undefined);
       } else if (count === 1) {
-        t.equal(JSON.stringify(meta.request.params.auth), JSON.stringify(childClientCred.auth));
+        t.equal(JSON.stringify(sentAuth), JSON.stringify(childClientCred.auth));
       } else if (count === 2) {
-        t.equal(JSON.stringify(meta.request.params.auth), JSON.stringify(childClientCred2.auth));
+        t.equal(JSON.stringify(sentAuth), JSON.stringify(childClientCred2.auth));
       }
       count++;
     });
