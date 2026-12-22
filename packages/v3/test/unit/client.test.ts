@@ -1342,3 +1342,9 @@ test("Issue #253 with callbacks", async () => {
   });
   await t.promise;
 });
+
+// 3.10.0 ignores it. The TypeScript types reject it, so only JavaScript callers get here.
+test("A string auth option is ignored", () => {
+  const client = new Client({ node: "http://localhost:9200", auth: "user:pw" as never });
+  expect(client.connectionPool.connections[0].headers).toEqual({});
+});

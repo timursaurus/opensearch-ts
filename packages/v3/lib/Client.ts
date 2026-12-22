@@ -47,6 +47,7 @@ import {
   type BasicAuth,
   CloudConnectionPool,
   ConnectionPool,
+  type ResurrectEvent,
 } from "./pool/index.js";
 // oxlint-disable-next-line import/default -- export = compiles to module.exports
 import Serializer from "./Serializer.js";
@@ -292,20 +293,26 @@ class Client extends OpenSearchAPI {
     });
   }
 
-  get emit() {
+  get emit(): (event: string | symbol, ...args: any[]) => boolean {
     return internals(this)[kEventEmitter].emit.bind(internals(this)[kEventEmitter]);
   }
 
-  get on() {
-    return internals(this)[kEventEmitter].on.bind(internals(this)[kEventEmitter]);
+  get on(): ClientModule.AddListener<this> {
+    return internals(this)[kEventEmitter].on.bind(
+      internals(this)[kEventEmitter],
+    ) as unknown as ClientModule.AddListener<this>;
   }
 
-  get once() {
-    return internals(this)[kEventEmitter].once.bind(internals(this)[kEventEmitter]);
+  get once(): ClientModule.AddListener<this> {
+    return internals(this)[kEventEmitter].once.bind(
+      internals(this)[kEventEmitter],
+    ) as unknown as ClientModule.AddListener<this>;
   }
 
-  get off() {
-    return internals(this)[kEventEmitter].off.bind(internals(this)[kEventEmitter]);
+  get off(): ClientModule.RemoveListener<this> {
+    return internals(this)[kEventEmitter].off.bind(
+      internals(this)[kEventEmitter],
+    ) as unknown as ClientModule.RemoveListener<this>;
   }
 
   extend(name: string, fn: (options: ClientModule.ClientExtendsCallbackOptions) => any): void;
@@ -392,16 +399,16 @@ class Client extends OpenSearchAPI {
     return client;
   }
 
-  close(callback: () => void): void;
+  close(callback: Function): void;
   close(): Promise<void>;
-  close(callback?: () => void): void | Promise<void> {
+  close(callback?: Function): void | Promise<void> {
     if (callback == null) {
       return new Promise((resolve) => {
         this.close(resolve);
       });
     }
     debug("Closing the client");
-    this.connectionPool.empty(callback);
+    this.connectionPool.empty(callback as () => void);
   }
 }
 
@@ -445,7 +452,28 @@ function getAuth(node: ClientModule.ClientOptions["node"] | ClientModule.ClientO
   }
 }
 
+type ClientInstance = Client;
+
 namespace ClientModule {
+  export type Client = ClientInstance;
+
+  export type ApiListener = (err: Transport.ApiError, meta: Transport.ApiResponse) => void;
+
+  // `Self` is the client: 3.10.0 types `on` and `once` as returning `this`.
+  export interface AddListener<Self> {
+    (event: "request", listener: ApiListener): Self;
+    (event: "response", listener: ApiListener): Self;
+    (event: "sniff", listener: ApiListener): Self;
+    // Emitted by 3.10.0 but missing from its types.
+    (event: "serialization" | "deserialization", listener: ApiListener): Self;
+    (event: "resurrect", listener: (err: null, meta: ResurrectEvent) => void): Self;
+  }
+
+  export type RemoveListener<Self> = (
+    event: string | symbol,
+    listener: (...args: any[]) => void,
+  ) => Self;
+
   export type extendsCallback = ExtendFn;
 
   export interface ClientExtendsCallbackOptions {

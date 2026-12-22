@@ -231,7 +231,8 @@ class Transport {
   };
   static internals: Transport.internals;
 
-  emit: (event: string | symbol, ...args: any[]) => boolean | void;
+  // Types follow 3.10.0. The constructor can store null, false or undefined where they say otherwise.
+  emit: (event: string | symbol, ...args: any[]) => boolean;
   connectionPool: ConnectionPool | CloudConnectionPool;
   serializer: Serializer;
   maxRetries: number;
@@ -240,12 +241,12 @@ class Transport {
   compression: "gzip" | false;
   context: unknown;
   headers: Record<string, any>;
-  sniffInterval: number | false | undefined;
-  sniffOnConnectionFault: boolean | undefined;
-  sniffEndpoint: string | undefined;
+  sniffInterval: number;
+  sniffOnConnectionFault: boolean;
+  sniffEndpoint: string;
   generateRequestId: Transport.generateRequestIdFn;
   name: string | symbol | undefined;
-  opaqueIdPrefix: string | null | undefined;
+  opaqueIdPrefix: string | null;
   memoryCircuitBreaker: Transport.MemoryCircuitBreakerOptions | undefined;
   nodeFilter: Transport.nodeFilterFn;
   nodeSelector: Transport.nodeSelectorFn;
@@ -262,7 +263,7 @@ class Transport {
       throw new ConfigurationError(`Invalid compression: '${opts.compression}'`);
     }
 
-    this.emit = opts.emit;
+    this.emit = opts.emit as Transport["emit"];
     this.connectionPool = opts.connectionPool;
     this.serializer = opts.serializer;
     this.maxRetries = opts.maxRetries;
@@ -277,12 +278,12 @@ class Transport {
       opts.suggestCompression === true ? { "accept-encoding": "gzip,deflate" } : null,
       lowerCaseHeaders(opts.headers),
     );
-    this.sniffInterval = opts.sniffInterval;
-    this.sniffOnConnectionFault = opts.sniffOnConnectionFault;
-    this.sniffEndpoint = opts.sniffEndpoint;
+    this.sniffInterval = opts.sniffInterval as number;
+    this.sniffOnConnectionFault = opts.sniffOnConnectionFault!;
+    this.sniffEndpoint = opts.sniffEndpoint!;
     this.generateRequestId = opts.generateRequestId || generateRequestId();
     this.name = opts.name;
-    this.opaqueIdPrefix = opts.opaqueIdPrefix;
+    this.opaqueIdPrefix = opts.opaqueIdPrefix!;
     this[kCompatibleCheck] = 0; // 0 = to be checked, 1 = checking, 2 = checked-ok, 3 checked-notok
     this[kApiVersioning] = process.env.OPENSEARCH_CLIENT_APIVERSIONING === "true";
     this.memoryCircuitBreaker = opts.memoryCircuitBreaker;

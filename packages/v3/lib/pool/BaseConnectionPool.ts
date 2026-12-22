@@ -93,10 +93,11 @@ class BaseConnectionPool {
   connections: Connection[];
   size: number;
   emit: (event: string | symbol, ...args: any[]) => boolean;
-  _ssl: SecureContextOptions | null | undefined;
-  _agent: Connection.AgentOptions | null | undefined;
-  _proxy: string | URL | null;
-  auth: BaseConnectionPool.BasicAuth | BaseConnectionPool.AwsSigv4Auth | null;
+  // Types follow 3.10.0. The constructor can store null or undefined where they say otherwise.
+  _ssl: SecureContextOptions | null;
+  _agent: Connection.AgentOptions | null;
+  _proxy: string | URL;
+  auth: BaseConnectionPool.BasicAuth | BaseConnectionPool.AwsSigv4Auth;
   Connection: typeof Connection;
 
   constructor(opts?: BaseConnectionPool.Options) {
@@ -107,10 +108,10 @@ class BaseConnectionPool {
     this.size = this.connections.length;
     this.Connection = opts.Connection;
     this.emit = opts.emit || (noop as unknown as BaseConnectionPool["emit"]);
-    this.auth = opts.auth || null;
-    this._ssl = opts.ssl;
-    this._agent = opts.agent;
-    this._proxy = opts.proxy || null;
+    this.auth = opts.auth || null!;
+    this._ssl = opts.ssl!;
+    this._agent = opts.agent!;
+    this._proxy = opts.proxy || null!;
   }
 
   getConnection(_opts?: BaseConnectionPool.getConnectionOptions): Connection | null {

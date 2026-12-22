@@ -75,7 +75,7 @@ namespace Connection {
     ssl?: TlsConnectionOptions;
     id?: string;
     headers?: Record<string, any>;
-    agent?: AgentOptions | agentFn | false;
+    agent?: AgentOptions | agentFn;
     status?: string;
     roles?: ConnectionRoles;
     auth?: BasicAuth | AwsSigv4Auth;
@@ -155,7 +155,7 @@ class Connection {
 
     if (typeof opts.agent === "function") {
       this.agent = opts.agent(opts);
-    } else if (opts.agent === false) {
+    } else if ((opts.agent as unknown) === false) {
       this.agent = undefined as unknown as http.Agent;
     } else {
       const agentOptions = Object.assign(
@@ -449,10 +449,11 @@ function prepareHeaders(
   auth?: Connection.ConnectionOptions["auth"],
 ) {
   if (auth != null && headers.authorization == null) {
+    // Not `in`: it throws when a JavaScript caller passes a string, which 3.10.0 ignores.
+    const { username, password } = auth as Partial<Connection.BasicAuth>;
     /* istanbul ignore else */
-    if ("username" in auth && auth.username && "password" in auth && auth.password) {
-      headers.authorization =
-        "Basic " + Buffer.from(`${auth.username}:${auth.password}`).toString("base64");
+    if (username && password) {
+      headers.authorization = "Basic " + Buffer.from(`${username}:${password}`).toString("base64");
     }
   }
   return headers;

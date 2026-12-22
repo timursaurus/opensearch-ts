@@ -75,7 +75,7 @@ class ConnectionPool extends BaseConnectionPool {
   dead: string[];
   resurrectTimeout: number;
   resurrectTimeoutCutoff: number;
-  pingTimeout: number | undefined;
+  pingTimeout: number;
   _sniffEnabled: boolean;
   resurrectStrategy: number;
 
@@ -89,7 +89,7 @@ class ConnectionPool extends BaseConnectionPool {
     // number of consecutive failures after which
     // the timeout doesn't increase
     this.resurrectTimeoutCutoff = 5;
-    this.pingTimeout = opts.pingTimeout;
+    this.pingTimeout = opts.pingTimeout!;
     this._sniffEnabled = opts.sniffEnabled || false;
 
     const resurrectStrategy = opts.resurrectStrategy || "ping";

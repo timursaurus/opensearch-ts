@@ -76,40 +76,6 @@ function fields(helper: Helpers): HelpersFields {
   return helper as unknown as HelpersFields;
 }
 
-interface IndexActionOperation {
-  index: {
-    _index: string;
-    [key: string]: any;
-  };
-}
-
-interface CreateActionOperation {
-  create: {
-    _index: string;
-    [key: string]: any;
-  };
-}
-
-interface UpdateActionOperation {
-  update: {
-    _index: string;
-    [key: string]: any;
-  };
-}
-
-interface DeleteAction {
-  delete: {
-    _index: string;
-    [key: string]: any;
-  };
-}
-
-type CreateAction = CreateActionOperation | [CreateActionOperation, unknown];
-type IndexAction = IndexActionOperation | [IndexActionOperation, unknown];
-type UpdateAction = [UpdateActionOperation, Record<string, any>];
-type Action = IndexAction | CreateAction | UpdateAction | DeleteAction;
-type callbackFn = (err: Transport.ApiError, result: Transport.ApiResponse) => void;
-
 class Helpers {
   constructor(opts: { client: object; metaHeader?: string | null; maxRetries: number }) {
     const self = fields(this);
@@ -872,6 +838,40 @@ class Helpers {
 }
 
 namespace Helpers {
+  export interface IndexActionOperation {
+    index: {
+      _index: string;
+      [key: string]: any;
+    };
+  }
+
+  export interface CreateActionOperation {
+    create: {
+      _index: string;
+      [key: string]: any;
+    };
+  }
+
+  export interface UpdateActionOperation {
+    update: {
+      _index: string;
+      [key: string]: any;
+    };
+  }
+
+  export interface DeleteAction {
+    delete: {
+      _index: string;
+      [key: string]: any;
+    };
+  }
+
+  export type CreateAction = CreateActionOperation | [CreateActionOperation, unknown];
+  export type IndexAction = IndexActionOperation | [IndexActionOperation, unknown];
+  export type UpdateAction = [UpdateActionOperation, Record<string, any>];
+  export type Action = IndexAction | CreateAction | UpdateAction | DeleteAction;
+  export type callbackFn = (err: Transport.ApiError, result: Transport.ApiResponse) => void;
+
   export interface ScrollSearchResponse<TDocument = unknown> extends Transport.ApiResponse {
     clear: () => Promise<void>;
     documents: TDocument[];

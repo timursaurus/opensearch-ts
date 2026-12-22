@@ -29,56 +29,11 @@
 
 "use strict";
 
-import type { Readable as ReadableStream } from "node:stream";
+// Type-only, so there is no runtime cycle with Transport.ts.
+// oxlint-disable-next-line import/default -- export = compiles to module.exports
+import type Transport from "./Transport.js";
 
-// Inlined: Transport.ts imports this module, so importing ApiResponse back would cycle.
-type RequestBody<T = Record<string, any>> = T | string | Buffer | ReadableStream;
-type RequestNDBody<T = Record<string, any>[]> = T | string | string[] | Buffer | ReadableStream;
-
-interface TransportRequestParams {
-  method: string;
-  path: string;
-  body?: RequestBody;
-  bulkBody?: RequestNDBody;
-  querystring?: Record<string, any> | string;
-}
-
-interface TransportRequestOptions {
-  ignore?: number[];
-  requestTimeout?: number | string;
-  maxRetries?: number;
-  asStream?: boolean;
-  headers?: Record<string, any>;
-  querystring?: Record<string, any>;
-  compression?: "gzip";
-  id?: any;
-  context?: unknown;
-  warnings?: string[];
-  opaqueId?: string;
-}
-
-interface ApiResponse {
-  body: any;
-  statusCode: number | null;
-  headers: Record<string, any> | null;
-  warnings: string[] | null;
-  meta: {
-    context: unknown;
-    name: string | symbol;
-    request: {
-      params: TransportRequestParams;
-      options: TransportRequestOptions;
-      id: any;
-    };
-    connection: object;
-    attempts: number;
-    aborted: boolean;
-    sniff?: {
-      hosts: any[];
-      reason: string;
-    };
-  };
-}
+type ApiResponse = Transport.ApiResponse;
 
 export class OpenSearchClientError extends Error {
   constructor(message?: string) {

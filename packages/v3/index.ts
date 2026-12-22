@@ -29,59 +29,56 @@
 
 "use strict";
 
+import * as ApiTypes from "./api/index.js";
+import * as ComponentTypes from "./api/_types/index.js";
 // oxlint-disable-next-line import/default -- export = compiles to module.exports
 import clientMod from "./lib/Client.js";
 // oxlint-disable-next-line import/default -- export = compiles to module.exports
-import Connection from "./lib/Connection.js";
-import * as errors from "./lib/errors.js";
-import {
-  BaseConnectionPool as BaseConnectionPoolClass,
-  CloudConnectionPool as CloudConnectionPoolClass,
-  ConnectionPool,
-  type ResurrectEvent as ResurrectEventType,
-} from "./lib/pool/index.js";
+import ConnectionClass from "./lib/Connection.js";
+import * as errorsMod from "./lib/errors.js";
+import * as pool from "./lib/pool/index.js";
 // oxlint-disable-next-line import/default -- export = compiles to module.exports
-import Serializer from "./lib/Serializer.js";
+import SerializerClass from "./lib/Serializer.js";
 // oxlint-disable-next-line import/default -- export = compiles to module.exports
-import Transport from "./lib/Transport.js";
+import TransportClass from "./lib/Transport.js";
 
-const events = {
-  RESPONSE: "response",
-  REQUEST: "request",
-  SNIFF: "sniff",
-  RESURRECT: "resurrect",
-  SERIALIZATION: "serialization",
-  DESERIALIZATION: "deserialization",
-};
-
-const opensearch = {
-  Client: clientMod.Client,
-  Transport,
-  ConnectionPool,
-  Connection,
-  Serializer,
-  errors,
-  events,
-};
-
+// `export import` carries the value, the type and the namespace meaning of each name, so
+// `Transport`, `errors.ResponseError` and `API.Search_Request` all work as they do in 3.10.0.
 namespace opensearch {
-  // API request and response types live on api/index.ts.
-  // Component types live on api/_types/index.ts.
-  // BEGIN GENERATED NAMESPACES
-  export type API = typeof import("./api/index.js");
-  export type Types = typeof import("./api/_types/index.js");
-  // END GENERATED NAMESPACES
-  // The value is the constructor. The type is the instance, matching `export { Client }`.
-  export type Client = InstanceType<typeof clientMod.Client>;
+  export const Client: typeof clientMod.Client = clientMod.Client;
+  export type Client = clientMod.Client;
+  export import Transport = TransportClass;
+  export import ConnectionPool = pool.ConnectionPool;
+  export import Connection = ConnectionClass;
+  export import Serializer = SerializerClass;
+  export import errors = errorsMod;
+  // Literal types, so `client.on(events.RESPONSE, ...)` type-checks.
+  export const events = {
+    RESPONSE: "response",
+    REQUEST: "request",
+    SNIFF: "sniff",
+    RESURRECT: "resurrect",
+    SERIALIZATION: "serialization",
+    DESERIALIZATION: "deserialization",
+  } as const;
 
-  export type BaseConnectionPool = BaseConnectionPoolClass;
-  export type CloudConnectionPool = CloudConnectionPoolClass;
-  export type ApiError = Transport.ApiError;
-  export type ApiResponse = Transport.ApiResponse;
-  export type ResurrectEvent = ResurrectEventType;
+  // 3.10.0 declares these two as values, but its index.js does not export them.
+  export type BaseConnectionPool = pool.BaseConnectionPool;
+  export type CloudConnectionPool = pool.CloudConnectionPool;
+
+  export type ApiError = TransportClass.ApiError;
+  export type ApiResponse = TransportClass.ApiResponse;
+  export type ResurrectEvent = pool.ResurrectEvent;
   export type ClientOptions = clientMod.ClientOptions;
   export type NodeOptions = clientMod.NodeOptions;
   export type ClientExtendsCallbackOptions = clientMod.ClientExtendsCallbackOptions;
+}
+
+// `declare`, so these add no runtime exports.
+// API request and response types live on api/index.ts, component types on api/_types/index.ts.
+declare namespace opensearch {
+  export import API = ApiTypes;
+  export import Types = ComponentTypes;
 }
 
 export = opensearch;
